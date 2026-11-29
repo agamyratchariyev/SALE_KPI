@@ -29,7 +29,8 @@ import {
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
 import { AuthService } from '../auth/auth.service.js';
 import { DeviceSessionResponse, type AuthenticatedRequest } from '../auth/auth.types.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import { BulkStatusDto, BulkUpdateResponse } from '../common/dto/bulk.dto.js';
 import { CreateEmployeeDto } from './dto/create-employee.dto.js';
 import { ListEmployeesQueryDto } from './dto/list-employees-query.dto.js';
@@ -50,7 +51,8 @@ export class EmployeesController {
   ) {}
 
   @Get()
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'read')
   @ApiOperation({
     summary: 'Çalışanları sayfalanmış olarak isme göre listeler.',
     description: 'Sonsuz kaydırma (infinite scroll) için page/limit destekler; varsayılan limit 20, azami 100.',
@@ -64,7 +66,8 @@ export class EmployeesController {
   }
 
   @Get(':id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'read')
   @ApiOperation({ summary: 'Tek bir çalışanı kimliğine göre getirir.' })
   @ApiOkResponse({ type: EmployeeResponse })
   get(
@@ -103,7 +106,8 @@ export class EmployeesController {
   }
 
   @Get(':id/sessions')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'read')
   @ApiOperation({ summary: 'Bir çalışanın aktif cihaz oturumlarını listeler.' })
   @ApiOkResponse({ type: DeviceSessionResponse, isArray: true })
   listSessions(
@@ -113,7 +117,8 @@ export class EmployeesController {
   }
 
   @Delete(':id/sessions/:sessionId')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Bir çalışanın belirtilen cihaz oturumunu iptal eder.' })
   @ApiNoContentResponse()
@@ -125,7 +130,8 @@ export class EmployeesController {
   }
 
   @Post(':id/sessions/revoke-all')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'update')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Bir çalışanın tüm cihaz oturumlarını iptal eder.' })
   @ApiNoContentResponse()
@@ -134,7 +140,8 @@ export class EmployeesController {
   }
 
   @Post()
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'create')
   @ApiOperation({ summary: 'Yeni bir çalışan/giriş hesabı oluşturur.' })
   @ApiOkResponse({ type: EmployeeResponse })
   @ApiBadRequestResponse({
@@ -145,7 +152,8 @@ export class EmployeesController {
   }
 
   @Patch(':id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'update')
   @ApiOperation({ summary: 'Bir çalışanın alanlarını kısmi olarak günceller.' })
   @ApiOkResponse({ type: EmployeeResponse })
   @ApiBadRequestResponse({
@@ -159,7 +167,8 @@ export class EmployeesController {
   }
 
   @Post('bulk-status')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'update')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -178,7 +187,8 @@ export class EmployeesController {
   }
 
   @Delete(':id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employees', 'delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Çalışanı devre dışı bırakır (soft delete) ve tüm aktif cihaz oturumlarını iptal eder.',

@@ -13,9 +13,12 @@ import { KpiResultEntity } from './entities/kpi-result.entity.js';
 import { KpiAutoCalculationService } from './kpi-auto-calculation.service.js';
 import { KpiResultsController } from './kpi-results.controller.js';
 import { KpiResultsService } from './kpi-results.service.js';
+import { EmployeeAccessesModule } from '../employee-accesses/employee-accesses.module.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
 
 @Module({
   imports: [
+    EmployeeAccessesModule,
     TypeOrmModule.forFeature([
       KpiResultEntity,
       KpiAssignmentEntity,
@@ -29,7 +32,8 @@ import { KpiResultsService } from './kpi-results.service.js';
     AuthModule,
   ],
   controllers: [KpiResultsController],
-  providers: [KpiResultsService, KpiAutoCalculationService],
+  providers: [
+    PermissionsGuard,KpiResultsService, KpiAutoCalculationService],
   exports: [KpiAutoCalculationService],
 })
 export class KpiResultsModule {}

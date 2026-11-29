@@ -7,6 +7,7 @@ import { DataSource, type FindOptionsWhere, IsNull, MoreThan, Not, Repository } 
 import { AuditService } from '../audit/audit.service.js';
 import { setRequestActor } from '../common/request-context.js';
 import { DeviceSessionEntity } from '../device-sessions/entities/device-session.entity.js';
+import { EmployeeAccessesService } from '../employee-accesses/employee-accesses.service.js';
 import { toEmployeeResponse } from '../employees/employee-response.js';
 import { EmployeeEntity } from '../employees/entities/employee.entity.js';
 import type { ChangePasswordDto } from './dto/change-password.dto.js';
@@ -60,6 +61,7 @@ export class AuthService {
     @Inject(PasswordService) private readonly passwordService: PasswordService,
     @Inject(TokenService) private readonly tokenService: TokenService,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(EmployeeAccessesService) private readonly accesses: EmployeeAccessesService,
   ) {}
 
   private readonly usernameAttempts = new AttemptLimiter(USERNAME_LIMIT);
@@ -162,7 +164,7 @@ export class AuthService {
       session.tokenVersion = 1;
       session.rememberMe = dto.rememberMe ?? false;
 
-      const response = this.issueTokens(employee, session);
+      const response = await this.issueTokens(employee, session);
       const values = {
         deviceName: session.deviceName,
         ipAddress: session.ipAddress,
@@ -240,7 +242,7 @@ export class AuthService {
       setRequestActor(session.employeeId);
       session.tokenVersion += 1;
       session.lastSeenAt = new Date();
-      const nextResponse = this.issueTokens(session.employee, session);
+      const nextResponse = await this.issueTokens(session.employee, session);
       // Rotation happens on every refresh, so it is stamped but not logged (ADR-036).
       await this.audit.update(
         manager,
@@ -377,7 +379,7 @@ export class AuthService {
     });
   }
 
-  private issueTokens(employee: EmployeeEntity, session: DeviceSessionEntity): AuthResponse {
+  private async issueTokens(employee: EmployeeEntity, session: DeviceSessionEntity): Promise<AuthResponse> {
     const access = this.tokenService.createAccessToken(employee.id, session.id);
     const refresh = this.tokenService.createRefreshToken(
       employee.id,
@@ -394,6 +396,7 @@ export class AuthService {
       accessToken: access.token,
       accessTokenExpiresAt: access.expiresAt.toISOString(),
       employee: toEmployeeResponse(employee),
+      permissions: await this.accesses.refreshPermissions(employee),
       refreshToken: refresh.token,
       refreshTokenExpiresAt: refresh.expiresAt.toISOString(),
     };

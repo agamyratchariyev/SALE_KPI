@@ -9,7 +9,7 @@ import { pickLocalizedText } from '../i18n/localized-text';
 import { useTranslation, type Translate, type TranslationKey } from '../i18n/locale-store';
 import type { Locale } from '../i18n/translations';
 import { mergeRequestEntries } from '../lib/record-history';
-import { useAuthStore } from '../store/auth-store';
+import { useCan } from '../lib/permissions';
 import { useRecordInfoStore, type RecordInfoTarget } from '../store/record-info-store';
 import type {
   AuditActor,
@@ -51,7 +51,7 @@ function InfoIcon({ className = 'h-5 w-5' }: { className?: string }) {
  */
 export function RecordInfoButton(target: RecordInfoTarget) {
   const { t } = useTranslation();
-  const canView = useAuthStore((state) => state.employee?.fullAccess ?? false);
+  const canView = useCan('audit_logs', 'read');
   const open = useRecordInfoStore((state) => state.open);
 
   if (!canView) {

@@ -17,10 +17,11 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { EmployeeResponse, toEmployeeResponse } from '../employees/employee-response.js';
+import { toEmployeeResponse } from '../employees/employee-response.js';
 import { AccessTokenGuard } from './access-token.guard.js';
 import { AuthService } from './auth.service.js';
-import { AuthResponse, DeviceSessionResponse, type AuthenticatedRequest } from './auth.types.js';
+import { AuthResponse, CurrentEmployeeResponse, DeviceSessionResponse, type AuthenticatedRequest } from './auth.types.js';
+import { EmployeeAccessesService } from '../employee-accesses/employee-accesses.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshDto } from './dto/refresh.dto.js';
@@ -28,7 +29,10 @@ import { RefreshDto } from './dto/refresh.dto.js';
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(@Inject(AuthService) private readonly authService: AuthService) {}
+  constructor(
+    @Inject(AuthService) private readonly authService: AuthService,
+    @Inject(EmployeeAccessesService) private readonly accesses: EmployeeAccessesService,
+  ) {}
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -59,9 +63,12 @@ export class AuthController {
   @UseGuards(AccessTokenGuard)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Giriş yapmış çalışanın profilini döner.' })
-  @ApiOkResponse({ type: EmployeeResponse })
-  me(@Req() request: AuthenticatedRequest): EmployeeResponse {
-    return toEmployeeResponse(request.employee);
+  @ApiOkResponse({ type: CurrentEmployeeResponse })
+  async me(@Req() request: AuthenticatedRequest): Promise<CurrentEmployeeResponse> {
+    return {
+      ...toEmployeeResponse(request.employee),
+      permissions: await this.accesses.permissionsFor(request.employee),
+    };
   }
 
   @Patch('password')

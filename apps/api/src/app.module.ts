@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AuditLogsModule } from './audit/audit-logs.module.js';
 import { AuditModule } from './audit/audit.module.js';
+import { RedisModule } from './redis/redis.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { RequestContextMiddleware } from './common/request-context.middleware.js';
 import { getKpiDataSourceOptions } from './database/kpi-data-source.options.js';
@@ -29,6 +30,7 @@ import { TigerModule } from './tiger/tiger.module.js';
     TypeOrmModule.forRoot(getKpiDataSourceOptions()),
     ScheduleModule.forRoot(),
     AuditModule,
+    RedisModule,
     TigerModule,
     HealthModule,
     AuthModule,

@@ -55,12 +55,13 @@ import {
 } from './store-visitor-count-response.js';
 import { StoreVisitorCountsService } from './store-visitor-counts.service.js';
 import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS } from './visitor-count-import-rules.js';
-import { VisitorCountAccessGuard } from './visitor-count.guards.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 const ACCESS_FORBIDDEN =
-  'Çalışanın `canEnterVisitorCounts` işareti de `full_access` yetkisi de yok.';
+  'Çalışanın `store_visitor_counts` yetkisi de `full_access` yetkisi de yok.';
 
 @ApiTags('store-visitor-counts')
 @ApiBearerAuth('access-token')
@@ -73,11 +74,12 @@ export class StoreVisitorCountsController {
   ) {}
 
   @Get()
-  @UseGuards(VisitorCountAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('store_visitor_counts', 'read')
   @ApiOperation({
     summary: 'Mağazaların günlük ziyaretçi sayılarını yeniden eskiye, sayfalı listeler.',
     description:
-      '`canEnterVisitorCounts` işaretli çalışanlara ve `full_access` kullanıcılara açıktır. `storeId`, `from` ve `to` ile daraltılır.',
+      '`store_visitor_counts` yetkisi olan çalışanlara ve `full_access` kullanıcılara açıktır. `storeId`, `from` ve `to` ile daraltılır.',
   })
   @ApiOkResponse({ type: StoreVisitorCountListResponse })
   @ApiForbiddenResponse({ description: ACCESS_FORBIDDEN })
@@ -86,7 +88,8 @@ export class StoreVisitorCountsController {
   }
 
   @Get('report')
-  @UseGuards(VisitorCountAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('store_visitor_counts', 'read')
   @ApiOperation({
     summary:
       'Ziyaretçi sayısı raporu: toplam, günlük seri, haftanın günleri, mağaza sıralaması (ADR-056).',
@@ -105,7 +108,8 @@ export class StoreVisitorCountsController {
   }
 
   @Get('template')
-  @UseGuards(VisitorCountAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('store_visitor_counts', 'read')
   @ApiOperation({
     summary: 'Ziyaretçi sayısı Excel şablonunu indirir (ADR-055).',
     description:
@@ -130,7 +134,8 @@ export class StoreVisitorCountsController {
   }
 
   @Post('import')
-  @UseGuards(VisitorCountAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('store_visitor_counts', 'create')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
@@ -168,11 +173,12 @@ export class StoreVisitorCountsController {
   }
 
   @Put()
-  @UseGuards(VisitorCountAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('store_visitor_counts', 'create')
   @ApiOperation({
     summary: 'Bir mağazanın bir günlük ziyaretçi sayısını yazar (ADR-043).',
     description:
-      '`canEnterVisitorCounts` işaretli çalışan ve `full_access` kullanıcı girer. Mağaza ve gün için kayıt yoksa oluşturulur, varsa sayısı değişir; ikisi de kayıt izine yazılır. Gelecekteki gün ve kapalı KPI dönemine düşen gün reddedilir.',
+      '`store_visitor_counts` yetkisi olan çalışan ve `full_access` kullanıcı girer. Mağaza ve gün için kayıt yoksa oluşturulur, varsa sayısı değişir; ikisi de kayıt izine yazılır. Gelecekteki gün ve kapalı KPI dönemine düşen gün reddedilir.',
   })
   @ApiBody({ type: SaveStoreVisitorCountDto })
   @ApiOkResponse({ type: StoreVisitorCountResponse })
@@ -191,12 +197,13 @@ export class StoreVisitorCountsController {
   }
 
   @Delete(':id')
-  @UseGuards(VisitorCountAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('store_visitor_counts', 'delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Yanlış girilmiş bir günlük sayımı siler.',
     description:
-      '`canEnterVisitorCounts` işaretli çalışan ve `full_access` kullanıcı siler; kapalı KPI döneminde silinmez.',
+      '`store_visitor_counts` yetkisi olan çalışan ve `full_access` kullanıcı siler; kapalı KPI döneminde silinmez.',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiNoContentResponse({ description: 'Sayım silindi.' })

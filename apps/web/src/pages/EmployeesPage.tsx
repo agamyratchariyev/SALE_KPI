@@ -24,6 +24,7 @@ import { formatNumber } from '../i18n/formatters';
 import { useTranslation, type TranslationKey } from '../i18n/locale-store';
 import { isBulkBarVisible, type BulkNotice } from '../lib/bulk';
 import { useSelection } from '../lib/use-selection';
+import { useCan } from '../lib/permissions';
 import { useAuthStore } from '../store/auth-store';
 import {
   EMPTY_EMPLOYEE_FILTERS,
@@ -376,7 +377,8 @@ export function EmployeesPage() {
   const [draftFilters, setDraftFilters] = useState<EmployeeFilters>(appliedFilters);
   const [cardEmployee, setCardEmployee] = useState<EmployeeResponse | null>(null);
   const [notice, setNotice] = useState<BulkNotice | null>(null);
-  const canManage = useAuthStore((state) => state.employee?.fullAccess ?? false);
+  const canManage = useCan('employees', 'update');
+  const canCreate = useCan('employees', 'create');
   const currentEmployeeId = useAuthStore((state) => state.employee?.id.toLowerCase() ?? null);
   const queryClient = useQueryClient();
 
@@ -939,7 +941,7 @@ export function EmployeesPage() {
         />
       ) : null}
 
-      {canManage && !bulkBarVisible ? (
+      {canCreate && !bulkBarVisible ? (
         <Link
           to="/employees/new"
           aria-label={t('employees.addEmployee')}

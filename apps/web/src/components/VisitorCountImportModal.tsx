@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
@@ -82,6 +83,7 @@ export function VisitorCountImportModal({
   onClose,
   onImported,
 }: VisitorCountImportModalProps) {
+  const canCreate = useCan('store_visitor_counts', 'create');
   const { t, locale } = useTranslation();
   const today = localDate();
   const yesterday = localDate(-1);
@@ -340,6 +342,7 @@ export function VisitorCountImportModal({
             {result ? t('visitorCounts.excelDone') : t('common.cancel')}
           </button>
           {result ? null : (
+            canCreate ? (
             <button
               type="button"
               onClick={() => (file ? importMutation.mutate(file) : fileInputRef.current?.click())}
@@ -352,6 +355,7 @@ export function VisitorCountImportModal({
                   ? t('visitorCounts.excelUpload')
                   : t('visitorCounts.excelChooseFile')}
             </button>
+            ) : null
           )}
         </div>
       </div>

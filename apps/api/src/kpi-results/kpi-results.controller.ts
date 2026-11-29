@@ -27,7 +27,8 @@ import {
 
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
 import type { AuthenticatedRequest } from '../auth/auth.types.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import { KpiAssignmentErrorResponse } from '../kpi-assignments/kpi-assignment-response.js';
 import { KpiPeriodErrorResponse } from '../kpi-periods/kpi-period-response.js';
 import { SaveKpiActualsDto } from './dto/save-kpi-actuals.dto.js';
@@ -65,7 +66,8 @@ export class KpiResultsController {
   }
 
   @Post('kpi-assignments/:id/calculate')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'update')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Planı dönemin ayına göre hesaplar (yalnız full_access).',
@@ -85,7 +87,8 @@ export class KpiResultsController {
   }
 
   @Put('kpi-assignments/:id/actuals')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'update')
   @ApiOperation({
     summary: 'Elle girilen KPI satırlarının gerçekleşen değerini yazar (yalnız full_access).',
     description:
@@ -110,7 +113,8 @@ export class KpiResultsController {
   }
 
   @Post('kpi-periods/:id/calculate')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'update')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Dönemdeki bütün planları hesaplar (yalnız full_access).',

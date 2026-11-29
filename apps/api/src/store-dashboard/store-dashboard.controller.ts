@@ -8,7 +8,8 @@ import {
 } from '@nestjs/swagger';
 
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import { StoreDashboardQueryDto } from './dto/store-dashboard-query.dto.js';
 import { StoreDashboardWeeklyQueryDto } from './dto/store-dashboard-weekly-query.dto.js';
 import {
@@ -20,13 +21,14 @@ import { StoreDashboardService } from './store-dashboard.service.js';
 @ApiTags('store-dashboard')
 @ApiBearerAuth('access-token')
 @Controller('store-dashboard')
-@UseGuards(AccessTokenGuard, FullAccessGuard)
+@UseGuards(AccessTokenGuard, PermissionsGuard)
 export class StoreDashboardController {
   constructor(
     @Inject(StoreDashboardService) private readonly storeDashboardService: StoreDashboardService,
   ) {}
 
   @Get()
+  @RequirePermission('store_dashboard', 'read')
   @ApiOperation({
     summary: "Mağaza KPI'larını (#1–#7, #16) iki takvim yılında ay ay karşılaştırır.",
     description:
@@ -39,6 +41,7 @@ export class StoreDashboardController {
   }
 
   @Get('weekly')
+  @RequirePermission('store_dashboard', 'read')
   @ApiOperation({
     summary: "Mağaza KPI'larını (#1–#7, #16) son haftalarda hafta hafta karşılaştırır.",
     description:

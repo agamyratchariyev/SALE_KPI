@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
@@ -52,6 +53,7 @@ export function CopyKpiPlansModal({
   onClose,
   onCopied,
 }: CopyKpiPlansModalProps) {
+  const canCreate = useCan('kpi', 'create');
   const { t, locale } = useTranslation();
   const [sourceId, setSourceId] = useState(defaultSourceId);
   const [sampleIndex, setSampleIndex] = useState(0);
@@ -254,6 +256,7 @@ export function CopyKpiPlansModal({
             >
               {t('common.cancel')}
             </button>
+            {canCreate ? (
             <button
               type="submit"
               disabled={percent === null || planCount === 0 || copyMutation.isPending}
@@ -264,6 +267,7 @@ export function CopyKpiPlansModal({
                 ? t('kpiCopy.copying')
                 : t('kpiCopy.copyPlans', { count: formatNumber(planCount, locale) })}
             </button>
+            ) : null}
           </div>
         </div>
       </form>

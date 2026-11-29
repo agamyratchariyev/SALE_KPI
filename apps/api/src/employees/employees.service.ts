@@ -222,7 +222,6 @@ export class EmployeesService {
           erpEmployeeId: dto.erpEmployeeId ?? null,
           firstname: dto.firstname,
           fullAccess: dto.fullAccess ?? false,
-          canEnterVisitorCounts: dto.canEnterVisitorCounts ?? false,
           defaultStoreId: dto.defaultStoreId ?? null,
           isActive: dto.isActive ?? true,
           jobTitle: dto.jobTitle,
@@ -231,6 +230,7 @@ export class EmployeesService {
           phoneNumber: dto.phoneNumber || null,
           username: dto.username,
         });
+
 
         if (saved.avatarId) {
           await this.filesService.attachToSource(manager, {
@@ -282,9 +282,6 @@ export class EmployeesService {
         if (dto.phoneNumber !== undefined) patch.phoneNumber = dto.phoneNumber || null;
         if (dto.erpEmployeeId !== undefined) patch.erpEmployeeId = dto.erpEmployeeId;
         if (dto.fullAccess !== undefined) patch.fullAccess = dto.fullAccess;
-        if (dto.canEnterVisitorCounts !== undefined) {
-          patch.canEnterVisitorCounts = dto.canEnterVisitorCounts;
-        }
         if (dto.isActive !== undefined) patch.isActive = dto.isActive;
         if (dto.password !== undefined) {
           patch.passwordHash = await this.passwordService.hash(dto.password);

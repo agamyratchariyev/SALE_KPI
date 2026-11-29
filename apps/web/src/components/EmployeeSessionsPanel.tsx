@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -13,6 +14,7 @@ import { Spinner } from './Spinner';
 
 /** Admin view of another employee's sessions, with the same actions they have on their own. */
 export function EmployeeSessionsPanel({ employeeId }: { employeeId: string }) {
+  const canManage = useCan('employees', 'update');
   const { t, locale } = useTranslation();
   const queryClient = useQueryClient();
 
@@ -136,6 +138,7 @@ export function EmployeeSessionsPanel({ employeeId }: { employeeId: string }) {
               </dl>
             </div>
 
+            {canManage ? (
             <button
               type="button"
               onClick={() => void revoke(session.id)}
@@ -151,10 +154,12 @@ export function EmployeeSessionsPanel({ employeeId }: { employeeId: string }) {
                   : t('sessions.revoke')}
               </span>
             </button>
+            ) : null}
           </div>
         </div>
       ))}
 
+      {canManage ? (
       <button
         type="button"
         onClick={() => void revokeAll()}
@@ -166,6 +171,7 @@ export function EmployeeSessionsPanel({ employeeId }: { employeeId: string }) {
           {t('employeeForm.sessionsRevokeAll')}
         </span>
       </button>
+      ) : null}
     </div>
   );
 }

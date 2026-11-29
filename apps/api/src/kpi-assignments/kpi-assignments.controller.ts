@@ -31,7 +31,8 @@ import {
 
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
 import type { AuthenticatedRequest } from '../auth/auth.types.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import { KpiPeriodErrorResponse } from '../kpi-periods/kpi-period-response.js';
 import {
   ListKpiAssignmentsQueryDto,
@@ -71,7 +72,8 @@ export class KpiAssignmentsController {
   ) {}
 
   @Get('kpi-periods/:periodId/assignments')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'read')
   @ApiOperation({
     summary: 'Dönemin planlarını çalışan adına göre sıralı ve sayfalı listeler.',
     description: 'Her satırda KPI sayısı ve hedefi girilmiş KPI sayısı döner.',
@@ -88,7 +90,8 @@ export class KpiAssignmentsController {
   }
 
   @Post('kpi-periods/:periodId/assignments')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'create')
   @ApiOperation({
     summary: 'Şablonu seçilen çalışanlara bu dönem için atar (yalnız full_access).',
     description:
@@ -115,7 +118,8 @@ export class KpiAssignmentsController {
   }
 
   @Post('kpi-periods/:periodId/copy-assignments')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'create')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Başka bir dönemin planlarını hedefleriyle bu döneme kopyalar (yalnız full_access).',
@@ -167,7 +171,8 @@ export class KpiAssignmentsController {
   // An employee's own KPI screen, as an administrator sees it (employee form "KPI" tab and
   // the leaderboard). Same answers as the "me" routes, for any employee.
   @Get('kpi-assignments/employees/:employeeId')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'read')
   @ApiOperation({
     summary: 'Bir çalışanın planını döner (yalnız full_access).',
     description:
@@ -184,7 +189,8 @@ export class KpiAssignmentsController {
   }
 
   @Get('kpi-assignments/employees/:employeeId/periods')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'read')
   @ApiOperation({
     summary: 'Bir çalışanın planı olan dönemleri listeler (yalnız full_access).',
     description: '`GET /kpi-assignments/me/periods` ile aynıdır, ama verilen çalışan için.',
@@ -200,7 +206,8 @@ export class KpiAssignmentsController {
   }
 
   @Get('kpi-assignments/:id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'read')
   @ApiOperation({ summary: 'Planı KPI satırlarıyla döner (yalnız full_access).' })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiOkResponse({ type: KpiAssignmentResponse })
@@ -211,7 +218,8 @@ export class KpiAssignmentsController {
   }
 
   @Get('kpi-assignments/:id/recommendations')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'read')
   @ApiOperation({
     summary: 'Planın KPI satırları için rapor önerilerini döner (yalnız full_access).',
     description:
@@ -228,7 +236,8 @@ export class KpiAssignmentsController {
   }
 
   @Put('kpi-assignments/:id/targets')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'update')
   @ApiOperation({
     summary: 'Planın hedeflerini yazar (yalnız full_access).',
     description:
@@ -252,7 +261,8 @@ export class KpiAssignmentsController {
   }
 
   @Delete('kpi-assignments/:id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Planı siler (yalnız full_access).',

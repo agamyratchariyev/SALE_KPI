@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -566,6 +567,8 @@ function PeriodPanel({
   exporting,
   className = '',
 }: PeriodPanelProps) {
+  const canCreate = useCan('kpi', 'create');
+  const canUpdate = useCan('kpi', 'update');
   const { t, locale } = useTranslation();
   const isOpen = period.status === 'open';
   const statusHint = isOpen
@@ -592,6 +595,7 @@ function PeriodPanel({
             </option>
           ))}
         </select>
+        {canCreate ? (
         <button
           type="button"
           onClick={onNewPeriod}
@@ -600,6 +604,7 @@ function PeriodPanel({
           <PlusIcon className="h-4 w-4" />
           {t('kpiPlans.newPeriod')}
         </button>
+        ) : null}
       </div>
 
       <div className="mt-3 flex items-start gap-2">
@@ -647,6 +652,7 @@ function PeriodPanel({
         <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
           {isOpen ? (
             <>
+              {canUpdate ? (
               <button
                 type="button"
                 onClick={onCalculate}
@@ -655,6 +661,7 @@ function PeriodPanel({
               >
                 {calculating ? t('kpiPlans.calculatingAll') : t('kpiPlans.calculateAll')}
               </button>
+              ) : null}
               {canCopy ? (
                 <button
                   type="button"
@@ -664,6 +671,7 @@ function PeriodPanel({
                   {t('kpiPlans.copyFrom')}
                 </button>
               ) : null}
+              {canUpdate ? (
               <button
                 type="button"
                 onClick={onClose}
@@ -672,8 +680,10 @@ function PeriodPanel({
               >
                 {t('kpiPlans.closePeriod')}
               </button>
+              ) : null}
             </>
           ) : (
+            canUpdate ? (
             <button
               type="button"
               onClick={onReopen}
@@ -682,6 +692,7 @@ function PeriodPanel({
             >
               {t('kpiPlans.reopenPeriod')}
             </button>
+            ) : null
           )}
         </div>
       ) : null}
@@ -690,6 +701,8 @@ function PeriodPanel({
 }
 
 export function KpiPlansPage() {
+  const canCreate = useCan('kpi', 'create');
+  const canDelete = useCan('kpi', 'delete');
   const { t, locale } = useTranslation();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1039,6 +1052,7 @@ export function KpiPlansPage() {
             <p className="text-sm text-slate-500 dark:text-slate-400">
               {t('kpiPlans.emptyPeriods')}
             </p>
+            {canCreate ? (
             <button
               type="button"
               onClick={() => setNewPeriodOpen(true)}
@@ -1047,6 +1061,7 @@ export function KpiPlansPage() {
               <PlusIcon className="h-4 w-4" />
               {t('kpiPlans.newPeriod')}
             </button>
+            ) : null}
           </div>
         ) : null}
 
@@ -1059,7 +1074,7 @@ export function KpiPlansPage() {
               <PeriodPanel
                 periods={periods}
                 period={period}
-                canCopy={copySource !== undefined}
+                canCopy={copySource !== undefined && canCreate}
                 onSelect={selectPeriod}
                 onNewPeriod={() => setNewPeriodOpen(true)}
                 onCalculate={() => calculateMutation.mutate(period.id)}
@@ -1175,7 +1190,7 @@ export function KpiPlansPage() {
                 <PlanCard
                   key={plan.id}
                   plan={plan}
-                  onDelete={isOpenPeriod ? () => void removePlan(plan) : undefined}
+                  onDelete={isOpenPeriod && canDelete ? () => void removePlan(plan) : undefined}
                   onOpenCard={() => setCardEmployeeId(plan.employee.id)}
                   deleting={deleteMutation.isPending}
                 />
@@ -1270,7 +1285,7 @@ export function KpiPlansPage() {
                           >
                             {t('kpiPlans.openPlanShort')}
                           </Link>
-                          {isOpenPeriod ? (
+                          {isOpenPeriod && canDelete ? (
                             <DeletePlanButton
                               name={employeeName(plan.employee)}
                               onDelete={() => void removePlan(plan)}
@@ -1298,6 +1313,7 @@ export function KpiPlansPage() {
         ) : null}
 
         {period && isOpenPeriod ? (
+          canCreate ? (
           <button
             type="button"
             onClick={() => setAssignOpen(true)}
@@ -1306,6 +1322,7 @@ export function KpiPlansPage() {
             <PlusIcon className="h-6 w-6" />
             {t('kpiPlans.assign')}
           </button>
+          ) : null
         ) : null}
 
         <NewPeriodDrawer
@@ -1386,6 +1403,7 @@ function NewPeriodDrawer({
   onSubmit: (year: number, month: number) => void;
   pending: boolean;
 }) {
+  const canCreate = useCan('kpi', 'create');
   const { t } = useTranslation();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -1434,6 +1452,7 @@ function NewPeriodDrawer({
           </select>
         </FormField>
 
+        {canCreate ? (
         <button
           type="button"
           disabled={pending}
@@ -1442,6 +1461,7 @@ function NewPeriodDrawer({
         >
           {t('kpiPlans.open')}
         </button>
+        ) : null}
       </div>
     </Drawer>
   );
@@ -1460,6 +1480,7 @@ function AssignDrawer({
   onAssigned: (count: number) => Promise<void> | void;
   onError: (text: string) => void;
 }) {
+  const canCreate = useCan('kpi', 'create');
   const { t } = useTranslation();
   const [templateId, setTemplateId] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
@@ -1585,6 +1606,7 @@ function AssignDrawer({
           </div>
         </div>
 
+        {canCreate ? (
         <button
           type="button"
           disabled={!canSubmit}
@@ -1593,6 +1615,7 @@ function AssignDrawer({
         >
           {t('kpiPlans.assignSubmit')}
         </button>
+        ) : null}
       </div>
     </Drawer>
   );

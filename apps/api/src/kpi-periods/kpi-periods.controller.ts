@@ -32,7 +32,8 @@ import { AccessTokenGuard } from '../auth/access-token.guard.js';
 import type { AuthenticatedRequest } from '../auth/auth.types.js';
 import { AuthService } from '../auth/auth.service.js';
 import { ConfirmPasswordDto } from '../auth/dto/confirm-password.dto.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import { ExportKpiPeriodDto } from './dto/export-kpi-period.dto.js';
 import { ListKpiPeriodsQueryDto, SaveKpiPeriodDto } from './dto/save-kpi-period.dto.js';
 import { KpiPeriodExportService } from './kpi-period-export.service.js';
@@ -73,7 +74,8 @@ export class KpiPeriodsController {
   }
 
   @Post()
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'create')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Verilen ayın dönemini döner, yoksa açar (yalnız full_access).',
@@ -96,7 +98,8 @@ export class KpiPeriodsController {
   }
 
   @Post(':id/export')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'read')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Dönemin KPI ve maaş Excel dosyasını indirir (yalnız full_access, ADR-059).',
@@ -128,7 +131,8 @@ export class KpiPeriodsController {
   }
 
   @Post(':id/close')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'update')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Dönemi kapatır (yalnız full_access).',
@@ -154,7 +158,8 @@ export class KpiPeriodsController {
   }
 
   @Post(':id/reopen')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'update')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Yanlışlıkla kapatılan dönemi yeniden açar (yalnız full_access, ADR-044).',

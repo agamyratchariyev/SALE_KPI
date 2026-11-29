@@ -36,3 +36,10 @@ apps/api/var/uploads/*
 
 # Local renders of the KPI mail (n8n/kpi-mail-send/preview.mjs).
 n8n/kpi-mail-send/preview/
+
+# n8n: MCP bağlantı dosyası (token/adres içerebilir).
+n8n/.mcp.json
+
+# n8n workflow kuralları ve workflow notları git kaydında kalır (üstteki *.md kuralının istisnası).
+!n8n/claude.md
+!n8n/workflows/**/claude.md

@@ -32,7 +32,8 @@ import {
 
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
 import type { AuthenticatedRequest } from '../auth/auth.types.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import { SalaryMonthQueryDto } from './dto/salary-month-query.dto.js';
 import { SaveEmployeeSalaryDto } from './dto/save-employee-salary.dto.js';
 import { EmployeeSalaryErrorResponse } from './employee-salary-errors.js';
@@ -76,7 +77,8 @@ export class EmployeeSalariesController {
   }
 
   @Get('employees/:employeeId/salaries/in-force')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employee_salaries', 'read')
   @ApiOperation({ summary: 'Bir çalışanın o ay geçerli maaşı (yalnız full_access).' })
   @ApiParam({ name: 'employeeId', type: String, format: 'uuid' })
   @ApiQuery({ name: 'month', required: false, type: String, example: '2026-09' })
@@ -90,7 +92,8 @@ export class EmployeeSalariesController {
   }
 
   @Get('employees/:employeeId/salaries')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employee_salaries', 'read')
   @ApiOperation({
     summary: 'Çalışanın maaşlarını ve bu ay geçerli olanı döner (yalnız full_access).',
     description:
@@ -107,7 +110,8 @@ export class EmployeeSalariesController {
   }
 
   @Post('employees/:employeeId/salaries')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employee_salaries', 'create')
   @ApiOperation({ summary: 'Çalışana bir aydan itibaren geçerli maaş ekler (yalnız full_access).' })
   @ApiParam({ name: 'employeeId', type: String, format: 'uuid' })
   @ApiBody({ type: SaveEmployeeSalaryDto })
@@ -124,7 +128,8 @@ export class EmployeeSalariesController {
   }
 
   @Put('employee-salaries/:id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employee_salaries', 'update')
   @ApiOperation({ summary: 'Bir maaş kaydını düzeltir (yalnız full_access).' })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: SaveEmployeeSalaryDto })
@@ -141,7 +146,8 @@ export class EmployeeSalariesController {
   }
 
   @Delete('employee-salaries/:id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('employee_salaries', 'delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Bir maaş kaydını siler (yalnız full_access).',

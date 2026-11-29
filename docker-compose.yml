@@ -70,7 +70,11 @@ services:
       NODE_ENV: production
       REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:?REFRESH_TOKEN_SECRET is required}
       REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-30d}
+      REDIS_URL: redis://redis:6379
       SHORT_SESSION_TTL: ${SHORT_SESSION_TTL:-20m}
+    depends_on:
+      redis:
+        condition: service_healthy
     ports:
       - '${API_PORT:-3000}:3000'
     volumes:
@@ -85,6 +89,15 @@ services:
           fetch('http://127.0.0.1:3000/health')
           .then((response) => process.exit(response.ok ? 0 : 1))
           .catch(() => process.exit(1))
+
+  redis:
+    <<: *service-defaults
+    image: redis:7.4-alpine
+    # Employee access cache (ADR-076). Not published to the host; data is rebuilt from the database.
+    command: [redis-server, --save, "", --appendonly, "no"]
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: [CMD, redis-cli, ping]
 
   web:
     <<: *service-defaults

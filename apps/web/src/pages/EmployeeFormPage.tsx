@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -5,6 +6,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { createEmployee, deactivateEmployee, getEmployee, updateEmployee } from '../api/employees';
 import { listErpEmployees } from '../api/erp-employees';
 import { AppShell } from '../components/AppShell';
+import { EmployeeAccessesPanel } from '../components/EmployeeAccessesPanel';
 import { EmployeeKpiPlansPanel } from '../components/EmployeeKpiPlansPanel';
 import { EmployeeKpiView } from '../components/EmployeeKpiView';
 import { EmployeeSalaryPanel } from '../components/EmployeeSalaryPanel';
@@ -29,7 +31,6 @@ interface FormValues {
   phoneNumber: string;
   erpEmployeeId: string;
   fullAccess: boolean;
-  canEnterVisitorCounts: boolean;
 }
 
 const EMPTY_FORM: FormValues = {
@@ -43,7 +44,6 @@ const EMPTY_FORM: FormValues = {
   phoneNumber: '',
   erpEmployeeId: '',
   fullAccess: false,
-  canEnterVisitorCounts: false,
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -61,15 +61,39 @@ function validateForm(form: FormValues, mode: 'create' | 'edit'): TranslationKey
   return null;
 }
 
+interface TabPermissions {
+  canKpi: boolean;
+  canSalary: boolean;
+  canSessions: boolean;
+  canManageAccesses: boolean;
+}
+
+/** Tabs follow the permissions of the employee: KPI, salary, sessions and accesses (ADR-075). */
+function tabVisible(value: string, permissions: TabPermissions): boolean {
+  if (value === 'kpi' || value === 'kpi-plans') return permissions.canKpi;
+  if (value === 'salary') return permissions.canSalary;
+  if (value === 'sessions') return permissions.canSessions;
+  if (value === 'accesses') return permissions.canManageAccesses;
+  return true;
+}
+
 const TABS: { value: string; labelKey: TranslationKey }[] = [
   { value: 'details', labelKey: 'employeeForm.tabDetails' },
   { value: 'kpi', labelKey: 'employeeForm.tabKpi' },
   { value: 'kpi-plans', labelKey: 'employeeForm.tabKpiPlans' },
   { value: 'salary', labelKey: 'employeeForm.tabSalary' },
   { value: 'sessions', labelKey: 'employeeForm.tabSessions' },
+  { value: 'accesses', labelKey: 'employeeForm.tabAccesses' },
 ];
 
 export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
+  const canCreate = useCan('employees', 'create');
+  const canUpdate = useCan('employees', 'update');
+  const canWrite = mode === 'create' ? canCreate : canUpdate;
+  const canKpi = useCan('kpi', 'read');
+  const canSalary = useCan('employee_salaries', 'read');
+  const canSessions = useCan('employees', 'read');
+  const canManageAccesses = useAuthStore((state) => state.employee?.fullAccess ?? false);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -124,7 +148,6 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
         erpEmployeeId:
           employeeQuery.data.erpEmployeeId !== null ? String(employeeQuery.data.erpEmployeeId) : '',
         fullAccess: employeeQuery.data.fullAccess,
-        canEnterVisitorCounts: employeeQuery.data.canEnterVisitorCounts,
       });
     }
   }, [employeeQuery.data]);
@@ -141,7 +164,6 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
         phoneNumber: form.phoneNumber || null,
         erpEmployeeId: form.erpEmployeeId ? Number(form.erpEmployeeId) : null,
         fullAccess: form.fullAccess,
-        canEnterVisitorCounts: form.canEnterVisitorCounts,
         ...(form.password ? { password: form.password } : {}),
       };
 
@@ -189,7 +211,18 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
   }
 
   const isSelf = mode === 'edit' && currentEmployee?.id === id;
-  const activeTab = searchParams.get('tab') ?? 'details';
+  const requestedTab = searchParams.get('tab') ?? 'details';
+  const tabAllowed =
+    requestedTab === 'kpi' || requestedTab === 'kpi-plans'
+      ? canKpi
+      : requestedTab === 'salary'
+        ? canSalary
+        : requestedTab === 'sessions'
+          ? canSessions
+          : requestedTab === 'accesses'
+            ? canManageAccesses
+            : true;
+  const activeTab = tabAllowed ? requestedTab : 'details';
   const isLoadingExisting = mode === 'edit' && employeeQuery.isLoading;
   const pageTitle = mode === 'create' ? t('employeeForm.titleCreate') : t('employeeForm.titleEdit');
   const formError = formErrorKey
@@ -219,7 +252,7 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
       {mode === 'edit' && id ? (
         // Four tabs overflow a phone; the bar scrolls sideways instead of wrapping.
         <div className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0 dark:border-slate-800">
-          {TABS.map((tab) => {
+          {TABS.filter((tab) => tabVisible(tab.value, { canKpi, canSalary, canSessions, canManageAccesses })).map((tab) => {
             const isActive = activeTab === tab.value;
 
             return (
@@ -246,7 +279,7 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
       ) : null}
 
       {mode === 'edit' && id && activeTab === 'kpi' ? (
-        <EmployeeKpiView employeeId={id} salaryVisible />
+        <EmployeeKpiView employeeId={id} salaryVisible={canSalary} />
       ) : null}
 
       {mode === 'edit' && id && activeTab === 'kpi-plans' ? (
@@ -255,6 +288,10 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
 
       {mode === 'edit' && id && activeTab === 'salary' ? (
         <EmployeeSalaryPanel employeeId={id} />
+      ) : null}
+
+      {mode === 'edit' && id && activeTab === 'accesses' ? (
+        <EmployeeAccessesPanel employeeId={id} />
       ) : null}
 
       {activeTab !== 'details' && mode === 'edit' ? null : isLoadingExisting ? (
@@ -270,6 +307,7 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 pb-8" noValidate>
+<fieldset disabled={!(canWrite)} className="contents">
           <FormField label={t('employeeForm.usernameLabel')} htmlFor="username" required>
             <input
               id="username"
@@ -421,27 +459,9 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
             <input
               type="checkbox"
               checked={form.fullAccess}
+              disabled={!canManageAccesses}
               onChange={(event) =>
                 setForm((prev) => ({ ...prev, fullAccess: event.target.checked }))
-              }
-              className="h-6 w-11 flex-shrink-0 cursor-pointer accent-emerald-400"
-            />
-          </label>
-
-          <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-            <span>
-              <span className="block text-sm font-medium text-slate-900 dark:text-slate-100">
-                {t('employeeForm.visitorCountsLabel')}
-              </span>
-              <span className="block text-xs text-slate-500 dark:text-slate-400">
-                {t('employeeForm.visitorCountsHint')}
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={form.canEnterVisitorCounts}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, canEnterVisitorCounts: event.target.checked }))
               }
               className="h-6 w-11 flex-shrink-0 cursor-pointer accent-emerald-400"
             />
@@ -453,6 +473,7 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
             </p>
           ) : null}
 
+          {canWrite ? (
           <button
             type="submit"
             disabled={saveMutation.isPending}
@@ -463,10 +484,12 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
               {saveMutation.isPending ? t('employeeForm.saving') : t('employeeForm.save')}
             </span>
           </button>
+          ) : null}
 
           {mode === 'edit' && employeeQuery.data ? (
             <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
               {employeeQuery.data.isActive ? (
+                canUpdate ? (
                 <button
                   type="button"
                   disabled={isSelf || deactivateMutation.isPending}
@@ -483,7 +506,9 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
                     ? t('employeeForm.deactivating')
                     : t('employeeForm.deactivate')}
                 </button>
+                ) : null
               ) : (
+                canUpdate ? (
                 <button
                   type="button"
                   disabled={reactivateMutation.isPending}
@@ -499,6 +524,7 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
                     ? t('employeeForm.reactivating')
                     : t('employeeForm.reactivate')}
                 </button>
+                ) : null
               )}
               {isSelf ? (
                 <p className="mt-2 text-center text-xs text-slate-500">
@@ -507,6 +533,7 @@ export function EmployeeFormPage({ mode }: { mode: 'create' | 'edit' }) {
               ) : null}
             </div>
           ) : null}
+</fieldset>
         </form>
       )}
     </AppShell>

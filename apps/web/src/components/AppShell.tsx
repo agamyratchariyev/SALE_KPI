@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { logout as logoutRequest } from '../api/auth';
 import { useTranslation } from '../i18n/locale-store';
+import { useCan } from '../lib/permissions';
 import { useAuthStore } from '../store/auth-store';
 import type { RecordInfoTarget } from '../store/record-info-store';
 import { BRAND_NAME, BrandMark } from './BrandLogo';
@@ -39,6 +40,11 @@ export function AppShell({
   const location = useLocation();
   const { t } = useTranslation();
   const employee = useAuthStore((state) => state.employee);
+  const canVisitorCounts = useCan('store_visitor_counts', 'read');
+  const canEmployees = useCan('employees', 'read');
+  const canStoreDashboard = useCan('store_dashboard', 'read');
+  const canKpiTemplates = useCan('kpi', 'read');
+  const canKpiPlans = useCan('kpi', 'read');
   const clearSession = useAuthStore((state) => state.clearSession);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
@@ -48,22 +54,12 @@ export function AppShell({
   const navItems: NavItem[] = [
     { to: '/leaderboard', label: t('appShell.navLeaderboard') },
     { to: '/my-kpi', label: t('appShell.navMyKpi') },
-    ...(employee?.fullAccess
-      ? [
-          { to: '/store-dashboard', label: t('appShell.navStoreDashboard') },
-          { to: '/employees', label: t('appShell.navEmployees') },
-        ]
-      : []),
-    ...(employee?.fullAccess
-      ? [
-          { to: '/kpi-templates', label: t('appShell.navKpiTemplates') },
-          { to: '/kpi-plans', label: t('appShell.navKpiPlans') },
-        ]
-      : []),
+    ...(canStoreDashboard ? [{ to: '/store-dashboard', label: t('appShell.navStoreDashboard') }] : []),
+    ...(canEmployees ? [{ to: '/employees', label: t('appShell.navEmployees') }] : []),
+    ...(canKpiTemplates ? [{ to: '/kpi-templates', label: t('appShell.navKpiTemplates') }] : []),
+    ...(canKpiPlans ? [{ to: '/kpi-plans', label: t('appShell.navKpiPlans') }] : []),
     // Whoever enters the daily visitor counts, plus administrators (ADR-043).
-    ...(employee?.canEnterVisitorCounts || employee?.fullAccess
-      ? [{ to: '/visitor-counts', label: t('appShell.navVisitorCounts') }]
-      : []),
+    ...(canVisitorCounts ? [{ to: '/visitor-counts', label: t('appShell.navVisitorCounts') }] : []),
     { to: '/sessions', label: t('appShell.navSessions') },
   ];
 

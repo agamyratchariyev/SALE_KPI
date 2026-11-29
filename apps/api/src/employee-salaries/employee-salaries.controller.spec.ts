@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { GUARDS_METADATA } from '@nestjs/common/constants.js';
 
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { REQUIRED_PERMISSION_KEY, type RequiredPermission } from '../employee-accesses/require-permission.decorator.js';
 import { EmployeeSalariesController } from './employee-salaries.controller.js';
 
 type Handler = keyof EmployeeSalariesController;
@@ -27,14 +28,17 @@ void test('every salary endpoint needs a signed-in employee', () => {
   assert.deepEqual(classGuards, [AccessTokenGuard]);
 });
 
-void test('only full_access users read other salaries or change any (ADR-048)', () => {
-  const adminOnly: Handler[] = ['list', 'inForce', 'create', 'update', 'remove'];
+void test('salary changes and salaries of other employees need the employee_salaries permission (ADR-048, ADR-075)', () => {
+  const guarded: Handler[] = ['list', 'inForce', 'create', 'update', 'remove'];
 
-  for (const handler of adminOnly) {
-    assert.ok(guardsOf(handler).includes(FullAccessGuard), `${handler} must require full_access`);
+  for (const handler of guarded) {
+    assert.ok(guardsOf(handler).includes(PermissionsGuard), `${handler} must check permissions`);
+    const method: unknown = Object.getOwnPropertyDescriptor(EmployeeSalariesController.prototype, handler)?.value;
+    const required = Reflect.getMetadata(REQUIRED_PERMISSION_KEY, method as object) as RequiredPermission | undefined;
+    assert.equal(required?.module, 'employee_salaries', `${handler} must name its module`);
   }
 });
 
-void test('an employee reads only their own salary, without full_access', () => {
-  assert.equal(guardsOf('mine').includes(FullAccessGuard), false);
+void test('an employee reads only their own salary, without any permission', () => {
+  assert.equal(guardsOf('mine').includes(PermissionsGuard), false);
 });

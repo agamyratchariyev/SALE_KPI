@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
@@ -345,7 +346,8 @@ function SalaryModal({
   takenMonths,
   onClose,
   onSaved,
-}: SalaryModalProps) {
+  canWrite,
+}: SalaryModalProps & { canWrite: boolean }) {
   const { t, locale } = useTranslation();
   const isEdit = salary !== null;
   const source = salary ?? template;
@@ -583,6 +585,7 @@ function SalaryModal({
           >
             {t('common.cancel')}
           </button>
+          {canWrite ? (
           <button
             type="submit"
             disabled={!canSave}
@@ -590,6 +593,7 @@ function SalaryModal({
           >
             {saveMutation.isPending ? t('salary.saving') : t('salary.save')}
           </button>
+          ) : null}
         </div>
       </form>
     </Modal>
@@ -606,6 +610,9 @@ function SalaryModal({
  * one in force this month leads the tab, the history follows with each salary's months.
  */
 export function EmployeeSalaryPanel({ employeeId }: { employeeId: string }) {
+  const canCreate = useCan('employee_salaries', 'create');
+  const canUpdate = useCan('employee_salaries', 'update');
+  const canDelete = useCan('employee_salaries', 'delete');
   const { t, locale } = useTranslation();
   const queryClient = useQueryClient();
   const queryKey = ['employee-salaries', employeeId];
@@ -749,6 +756,7 @@ export function EmployeeSalaryPanel({ employeeId }: { employeeId: string }) {
                     <SalarySplit salary={salary} />
                   </button>
                   <div className="flex flex-col items-center py-1 pr-1">
+                    {canDelete ? (
                     <button
                       type="button"
                       onClick={() => void remove(salary)}
@@ -759,6 +767,7 @@ export function EmployeeSalaryPanel({ employeeId }: { employeeId: string }) {
                     >
                       <TrashIcon />
                     </button>
+                    ) : null}
                     <RecordInfoButton
                       tableName="employee_salaries"
                       recordId={salary.id}
@@ -781,6 +790,7 @@ export function EmployeeSalaryPanel({ employeeId }: { employeeId: string }) {
         </p>
       ) : null}
 
+      {canCreate ? (
       <button
         type="button"
         onClick={() => setEditing('new')}
@@ -798,6 +808,7 @@ export function EmployeeSalaryPanel({ employeeId }: { employeeId: string }) {
         </svg>
         {t('salary.add')}
       </button>
+      ) : null}
 
       {editing !== null ? (
         <SalaryModal
@@ -807,6 +818,7 @@ export function EmployeeSalaryPanel({ employeeId }: { employeeId: string }) {
           takenMonths={items.map((salary) => salary.effectiveMonth)}
           onClose={() => setEditing(null)}
           onSaved={() => void handleSaved()}
+          canWrite={editing === 'new' ? canCreate : canUpdate}
         />
       ) : null}
     </div>

@@ -2,6 +2,19 @@ import type { VisitorCountImportRowErrorCode } from '../types/api';
 
 export type Locale = 'tr' | 'en' | 'ru' | 'tk';
 
+type EmployeeAccessModuleKey =
+  | 'employees'
+  | 'employee_salaries'
+  | 'kpi'
+  | 'store_dashboard'
+  | 'store_visitor_counts'
+  | 'social_accounts'
+  | 'social_posts'
+  | 'social_dashboard'
+  | 'audit_logs';
+
+type EmployeeAccessGroupKey = 'people' | 'kpi' | 'store' | 'social' | 'system';
+
 export const SUPPORTED_LOCALES: Locale[] = ['tr', 'en', 'ru', 'tk'];
 
 export const LOCALE_LABELS: Record<Locale, string> = {
@@ -169,12 +182,26 @@ interface TranslationShape {
     jobTitle: string;
     defaultStore: string;
   };
+  employeeAccesses: {
+    title: string;
+    hint: string;
+    columnsInfo: string;
+    columnsLabel: string;
+    save: string;
+    saved: string;
+    error: string;
+    columns: { create: string; read: string; update: string; delete: string };
+    groups: Record<EmployeeAccessGroupKey, string>;
+    modules: Record<EmployeeAccessModuleKey, string>;
+    info: Record<EmployeeAccessModuleKey, string>;
+  };
   employeeForm: {
     tabDetails: string;
     tabSessions: string;
     tabKpi: string;
     tabKpiPlans: string;
     tabSalary: string;
+    tabAccesses: string;
     goToKpiPlans: string;
     sessionsRevokeAll: string;
     titleCreate: string;
@@ -1119,12 +1146,52 @@ export const translations: Record<Locale, TranslationShape> = {
       jobTitle: 'Görevi',
       defaultStore: 'Mağaza',
     },
+    employeeAccesses: {
+      title: 'Yetkiler',
+      hint: 'Bu çalışanın hangi bölümlerde ne yapabileceğini seçin. Yetki vermezseniz bölüm bu çalışana görünmez.',
+      columnsInfo: 'Görüntüle: bölümü ve kayıtları görür. Oluştur: yeni kayıt ekler. Güncelle: mevcut kaydı değiştirir. Sil: kaydı siler. Oluştur, güncelle veya sil seçilirse görüntüleme de otomatik açılır.',
+      columnsLabel: 'Sütunlar ne anlama gelir?',
+      save: 'Yetkileri kaydet',
+      saved: 'Yetkiler kaydedildi.',
+      error: 'Yetkiler kaydedilemedi.',
+      columns: { create: 'Oluştur', read: 'Görüntüle', update: 'Güncelle', delete: 'Sil' },
+      groups: {
+        people: 'Çalışanlar ve maaşlar',
+        kpi: 'KPI',
+        store: 'Mağaza',
+        social: 'Sosyal medya',
+        system: 'Sistem',
+      },
+      modules: {
+        employees: 'Çalışan kayıtları',
+        employee_salaries: 'Maaş bilgileri',
+        kpi: 'KPI',
+        store_dashboard: 'Mağaza paneli',
+        store_visitor_counts: 'Ziyaretçi sayıları',
+        social_accounts: 'Sosyal medya hesapları',
+        social_posts: 'Sosyal medya paylaşımları',
+        social_dashboard: 'Sosyal medya paneli',
+        audit_logs: 'Kayıt izi',
+      },
+      info: {
+        employees: 'Çalışan kartlarını ve listesini görür. Oluştur: yeni çalışan ekler. Güncelle: adını, görevini ve mağazasını değiştirir. Sil: çalışanı pasifleştirir. Tam yetki "Yönetici erişimi" kutusundan verilir.',
+        employee_salaries: 'Maaş bilgilerini ve maaş Excel dosyasını görür, ekler, düzeltir veya siler. Hassas bilgidir; yalnızca gerekenlere verin.',
+        kpi: 'KPI\'ın tamamı: şablonlar (hazır KPI karneleri), dönemler (ay açma ve kapatma), çalışanlara KPI planı ve sonuç hesabı. Görüntüle: KPI\'ları okur ve çalışanın yüzde KPI\'ını görür. Oluştur, güncelle, sil: bu KPI kayıtlarını yönetir.',
+        store_dashboard: 'Mağaza panosundaki aylık ve haftalık KPI değerlerini görür. Yalnızca okuma.',
+        store_visitor_counts: 'Mağazalara giren günlük ziyaretçi sayısını girer ve düzeltir. Bu yetki olmadan sayı girilemez.',
+        social_accounts: 'Sosyal medya hesaplarını görür, ekler ve düzenler. Hesabın sorumlusu kendi hesabının ilerlemesini görür.',
+        social_posts: 'Paylaşımları ve ölçüm sonuçlarını görür ve günceller. Bu ekrandan paylaşım eklenmez veya silinmez.',
+        social_dashboard: 'Hesap panosunu (takipçi ve ölçüm özetlerini) görür. Yalnızca okuma.',
+        audit_logs: 'Kimin neyi ne zaman değiştirdiğini gösteren kayıt geçmişini görür. Yalnızca okuma içindir; değiştirilemez.',
+      },
+    },
     employeeForm: {
       tabDetails: 'Bilgiler',
       tabSessions: 'Oturumlar',
       tabKpi: 'KPI',
       tabKpiPlans: 'KPI planları',
       tabSalary: 'Maaş',
+      tabAccesses: 'Yetkiler',
       goToKpiPlans: 'KPI planları ekranına git',
       sessionsRevokeAll: 'Tüm oturumları kapat',
       titleCreate: 'Yeni çalışan',
@@ -2110,12 +2177,52 @@ export const translations: Record<Locale, TranslationShape> = {
       jobTitle: 'Job title',
       defaultStore: 'Store',
     },
+    employeeAccesses: {
+      title: 'Access',
+      hint: 'Choose what this employee may do in each area. Without access, the area stays hidden from this employee.',
+      columnsInfo: 'View: see the area and its records. Create: add new records. Update: change existing records. Delete: remove records. Choosing create, update or delete also turns on view.',
+      columnsLabel: 'What do the columns mean?',
+      save: 'Save access',
+      saved: 'Access saved.',
+      error: 'Could not save access.',
+      columns: { create: 'Create', read: 'View', update: 'Update', delete: 'Delete' },
+      groups: {
+        people: 'Employees and salaries',
+        kpi: 'KPI',
+        store: 'Store',
+        social: 'Social media',
+        system: 'System',
+      },
+      modules: {
+        employees: 'Employee records',
+        employee_salaries: 'Salary details',
+        kpi: 'KPI',
+        store_dashboard: 'Store dashboard',
+        store_visitor_counts: 'Visitor counts',
+        social_accounts: 'Social media accounts',
+        social_posts: 'Social media posts',
+        social_dashboard: 'Social media dashboard',
+        audit_logs: 'Record history',
+      },
+      info: {
+        employees: 'Sees employee cards and the list. Create: adds new employees. Update: changes name, job title and store. Delete: deactivates an employee. Full access is granted with the "Admin access" box.',
+        employee_salaries: 'Sees, adds, corrects or deletes salary details and the salary Excel file. This is sensitive; give it only where needed.',
+        kpi: 'All of KPI: templates (ready KPI cards), periods (open and close months), KPI plans for employees and result calculation. View: reads KPIs and sees an employee\'s percentage KPI. Create, update, delete: manages these KPI records.',
+        store_dashboard: 'Sees monthly and weekly KPI values on the store dashboard. Read only.',
+        store_visitor_counts: 'Enters and corrects the daily visitor count of stores. Without this access no count can be entered.',
+        social_accounts: 'Sees, adds and edits social media accounts. The responsible employee sees the account\'s progress.',
+        social_posts: 'Sees and updates posts and their measured results. Posts cannot be added or deleted here.',
+        social_dashboard: 'Sees the account dashboard (follower and measurement summaries). Read only.',
+        audit_logs: 'Sees the history of who changed what and when. Read only; it cannot be changed.',
+      },
+    },
     employeeForm: {
       tabDetails: 'Details',
       tabSessions: 'Sessions',
       tabKpi: 'KPI',
       tabKpiPlans: 'KPI plans',
       tabSalary: 'Salary',
+      tabAccesses: 'Access',
       goToKpiPlans: 'Go to KPI plans',
       sessionsRevokeAll: 'Sign out everywhere',
       titleCreate: 'New employee',
@@ -3101,12 +3208,52 @@ export const translations: Record<Locale, TranslationShape> = {
       jobTitle: 'Должность',
       defaultStore: 'Магазин',
     },
+    employeeAccesses: {
+      title: 'Доступы',
+      hint: 'Выберите, что сотрудник может делать в каждом разделе. Без доступа раздел скрыт от этого сотрудника.',
+      columnsInfo: 'Просмотр: видит раздел и записи. Создание: добавляет записи. Изменение: меняет записи. Удаление: удаляет записи. Выбор создания, изменения или удаления также включает просмотр.',
+      columnsLabel: 'Что означают колонки?',
+      save: 'Сохранить доступы',
+      saved: 'Доступы сохранены.',
+      error: 'Не удалось сохранить доступы.',
+      columns: { create: 'Создание', read: 'Просмотр', update: 'Изменение', delete: 'Удаление' },
+      groups: {
+        people: 'Сотрудники и зарплаты',
+        kpi: 'KPI',
+        store: 'Магазин',
+        social: 'Соцсети',
+        system: 'Система',
+      },
+      modules: {
+        employees: 'Карточки сотрудников',
+        employee_salaries: 'Данные о зарплате',
+        kpi: 'KPI',
+        store_dashboard: 'Панель магазина',
+        store_visitor_counts: 'Посетители',
+        social_accounts: 'Аккаунты соцсетей',
+        social_posts: 'Публикации соцсетей',
+        social_dashboard: 'Панель соцсетей',
+        audit_logs: 'История записей',
+      },
+      info: {
+        employees: 'Видит карточки и список сотрудников. Создание: добавляет сотрудников. Изменение: меняет имя, должность и магазин. Удаление: деактивирует сотрудника. Полный доступ выдаётся флажком «Административный доступ».',
+        employee_salaries: 'Видит, добавляет, исправляет или удаляет данные о зарплате и файл Excel. Это конфиденциально; давайте только тем, кому нужно.',
+        kpi: 'Всё KPI: шаблоны (готовые карты), периоды (открытие и закрытие месяцев), планы KPI сотрудникам и расчёт результатов. Просмотр: читает KPI и видит процентный KPI сотрудника. Создание, изменение, удаление: управляет этими записями.',
+        store_dashboard: 'Видит месячные и недельные значения KPI на панели магазина. Только чтение.',
+        store_visitor_counts: 'Вводит и исправляет ежедневное число посетителей магазинов. Без этого доступа число не вводится.',
+        social_accounts: 'Видит, добавляет и редактирует аккаунты соцсетей. Ответственный сотрудник видит ход работы аккаунта.',
+        social_posts: 'Видит публикации и их результаты и изменяет их. Добавлять и удалять публикации здесь нельзя.',
+        social_dashboard: 'Видит панель аккаунтов (сводку подписчиков и измерений). Только чтение.',
+        audit_logs: 'Видит историю: кто, что и когда менял. Только чтение; изменить нельзя.',
+      },
+    },
     employeeForm: {
       tabDetails: 'Данные',
       tabSessions: 'Сессии',
       tabKpi: 'KPI',
       tabKpiPlans: 'KPI-планы',
       tabSalary: 'Зарплата',
+      tabAccesses: 'Доступы',
       goToKpiPlans: 'Перейти к KPI-планам',
       sessionsRevokeAll: 'Завершить все сессии',
       titleCreate: 'Новый сотрудник',
@@ -4091,12 +4238,52 @@ export const translations: Record<Locale, TranslationShape> = {
       jobTitle: 'Wezipesi',
       defaultStore: 'Dükan',
     },
+    employeeAccesses: {
+      title: 'Rugsatlar',
+      hint: 'Bu işgäriň haýsy bölümlerde näme edip biljekdigini saýlaň. Rugsat bolmasa bölüm bu işgärden gizlenýär.',
+      columnsInfo: 'Görmek: bölümi we ýazgylary görýär. Döretmek: täze ýazgy goşýar. Üýtgetmek: bar ýazgyny üýtgedýär. Pozmak: ýazgyny pozýar. Döretmek, üýtgetmek ýa-da pozmak saýlansa, görmek hem awtomatiki açylýar.',
+      columnsLabel: 'Sütünler nämäni aňladýar?',
+      save: 'Rugsatlary ýatda sakla',
+      saved: 'Rugsatlar ýatda saklandy.',
+      error: 'Rugsatlary ýatda saklap bolmady.',
+      columns: { create: 'Döretmek', read: 'Görmek', update: 'Üýtgetmek', delete: 'Pozmak' },
+      groups: {
+        people: 'Işgärler we aýlyklar',
+        kpi: 'KPI',
+        store: 'Dükan',
+        social: 'Sosial media',
+        system: 'Ulgam',
+      },
+      modules: {
+        employees: 'Işgär ýazgylary',
+        employee_salaries: 'Aýlyk maglumatlary',
+        kpi: 'KPI',
+        store_dashboard: 'Dükan paneli',
+        store_visitor_counts: 'Myhman sanlary',
+        social_accounts: 'Sosial media hasaplary',
+        social_posts: 'Sosial media paýlaşyklary',
+        social_dashboard: 'Sosial media paneli',
+        audit_logs: 'Ýazgy taryhy',
+      },
+      info: {
+        employees: 'Işgär kartlaryny we sanawy görýär. Döretmek: täze işgär goşýar. Üýtgetmek: adyny, wezipesini we dükanyny üýtgedýär. Pozmak: işgäri passiwleşdirýär. Doly rugsat "Administrator rugsaty" gutusy bilen berilýär.',
+        employee_salaries: 'Aýlyk maglumatlaryny we aýlyk Excel faýlyny görýär, goşýar, düzedýär ýa-da pozýar. Bu gizlin maglumat; diňe zerur adamlara beriň.',
+        kpi: 'KPI-ň hemmesi: şablonlar (taýyr KPI kartlary), döwürler (aýlary açmak we ýapmak), işgäre KPI meýilnamalary we netije hasaplamasy. Görmek: KPI-lary okaýar we işgäriň göterimli KPI-syny görýär. Döretmek, üýtgetmek, pozmak: bu ýazgylary dolandyrýar.',
+        store_dashboard: 'Dükan panelindäki aýlyk we hepdelik KPI bahalaryny görýär. Diňe okamak üçin.',
+        store_visitor_counts: 'Dükanlara giren gündelik myhman sanyny girizýär we düzedýär. Bu rugsat bolmasa san girizilip bilinmeýär.',
+        social_accounts: 'Sosial media hasaplaryny görýär, goşýar we düzedýär. Jogapkär işgär hasabyň ilerlemesini görýär.',
+        social_posts: 'Paýlaşyklary we olaryň netijelerini görýär we üýtgedýär. Bu ýerde paýlaşyk goşup ýa-da pozup bolmaýar.',
+        social_dashboard: 'Hasap panelini (yzarlaýjylaryň we ölçegleriň jemini) görýär. Diňe okamak üçin.',
+        audit_logs: 'Kimiň näme we haçan üýtgedenini görkezýän taryhy görýär. Diňe okamak üçin; üýtgedip bolmaýar.',
+      },
+    },
     employeeForm: {
       tabDetails: 'Maglumatlar',
       tabSessions: 'Sessiýalar',
       tabKpi: 'KPI',
       tabKpiPlans: 'KPI meýilnamalary',
       tabSalary: 'Aýlyk',
+      tabAccesses: 'Rugsatlar',
       goToKpiPlans: 'KPI meýilnamalaryna geç',
       sessionsRevokeAll: 'Ähli sessiýalary ýap',
       titleCreate: 'Täze işgär',

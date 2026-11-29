@@ -16,7 +16,6 @@ export interface EmployeeResponse {
   firstname: string;
   fullAccess: boolean;
   /** May enter the daily store visitor counts (ADR-043). */
-  canEnterVisitorCounts: boolean;
   id: string;
   isActive: boolean;
   lastname: string;
@@ -47,12 +46,40 @@ export interface EmployeeCard {
   phoneNumber: string | null;
 }
 
+export type EmployeeAccessModule =
+  | 'employees'
+  | 'employee_salaries'
+  | 'kpi'
+  | 'store_dashboard'
+  | 'store_visitor_counts'
+  | 'social_accounts'
+  | 'social_posts'
+  | 'social_dashboard'
+  | 'audit_logs';
+
+export type PermissionAction = 'create' | 'read' | 'update' | 'delete';
+
+/** What the employee may do with one module (ADR-075). Full access holds all of them. */
+export interface ModulePermission {
+  module: EmployeeAccessModule;
+  create: boolean;
+  read: boolean;
+  update: boolean;
+  delete: boolean;
+}
+
 export interface AuthResponse {
   accessToken: string;
   accessTokenExpiresAt: string;
   employee: EmployeeResponse;
+  permissions: ModulePermission[];
   refreshToken: string;
   refreshTokenExpiresAt: string;
+}
+
+/** GET /auth/me: the profile with its permissions. */
+export interface CurrentEmployeeResponse extends EmployeeResponse {
+  permissions: ModulePermission[];
 }
 
 export interface FileResponse {
@@ -76,7 +103,6 @@ export interface CreateEmployeeInput {
   erpEmployeeId?: number | null;
   avatarId?: string | null;
   fullAccess?: boolean;
-  canEnterVisitorCounts?: boolean;
   isActive?: boolean;
 }
 

@@ -1,0 +1,98 @@
+{
+  "name": "Error Notifier",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "err-trigger-0001",
+      "name": "Hata Tetikleyici",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Hata bildirim: Error Trigger çıktısını kısa Türkçe bir maile çevirir.\n// Alıcılar: TODO: BUSINESS DECISION REQUIRED — isim ve e-posta bilgisi girilecek.\nconst RECIPIENTS = [\n  { name: 'Agamyrat Chariyev', email: 'agamyrat.chariyev@gmail.com' },\n];\n\nconst to = RECIPIENTS\n  .map((r) => r.email)\n  .filter((e) => e && !e.startsWith('TODO'));\n\nif (to.length === 0) {\n  throw new Error('Hata bildirimi alıcısı tanımlı değil. Mail göndermek için RECIPIENTS listesini doldurun.');\n}\n\nconst esc = (s) =>\n  String(s ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n\nconst item = $input.first().json;\nconst ex = item.execution || {};\nconst wf = item.workflow || {};\n\nconst rawMessage = String(\n  (ex.error && (ex.error.message || ex.error)) || 'Hata mesajı alınamadı.'\n);\nconst lastNode = ex.lastNodeExecuted || 'bilinmiyor';\nconst workflowName = wf.name || 'Adsız workflow';\n// Bağlantı her zaman sunucudaki n8n adresine yönlenir (localhost değil).\nconst N8N_PUBLIC_URL = 'http://103.220.1.86:5678';\nconst link = ex.url\n  ? ex.url.replace(/^https?:\\/\\/[^/]+/, N8N_PUBLIC_URL)\n  : (wf.id ? `${N8N_PUBLIC_URL}/workflow/${wf.id}` : '');\nconst when = new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' });\n\n// Ham hatayı insanın anlayacağı bir cümleye çevirir. Eşleşmezse genel açıklama gösterilir.\nconst explanations = [\n  [/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|getaddrinfo|socket hang up/i,\n    'Bir servise bağlanılamadı. Sunucu kapalı olabilir ya da ağ yanıt vermiyor.'],\n  [/Login failed|ELOGIN|password/i,\n    'Veritabanı girişi reddedildi. Kullanıcı adı veya parola değişmiş olabilir.'],\n  [/Invalid object name|Invalid column name/i,\n    'Sorguda var olmayan bir tablo ya da kolon kullanılıyor. Veritabanı şeması değişmiş olabilir.'],\n  [/invalid_grant|401|Unauthorized|token/i,\n    'Yetki süresi dolmuş ya da iptal edilmiş. Credential yeniden bağlanmalı.'],\n  [/429|rate limit|quota/i,\n    'Gönderim kotası doldu. Bir süre sonra yeniden denenebilir.'],\n  [/timeout|timed out|zaman aşımı/i,\n    'İşlem zaman aşımına uğradı. Servis yavaş ya da veri çok büyük olabilir.'],\n];\nlet explanation =\n  'Beklenmeyen bir hata oluştu. Ayrıntı için aşağıdaki bağlantıyı açıp hatalı düğüme bakın.';\nfor (const [pattern, text] of explanations) {\n  if (pattern.test(rawMessage)) {\n    explanation = text;\n    break;\n  }\n}\n\nconst subject = `[n8n hata] ${workflowName} — ${lastNode}`;\n\nconst button = link\n  ? `<p style=\"margin:24px 0;\"><a href=\"${esc(link)}\" style=\"display:inline-block;padding:14px 20px;background:#111827;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;\">Hatayı n8n'de aç</a></p>`\n  : '<p style=\"color:#6b7280;\">Bağlantı üretilemedi; n8n\\'de Executions sekmesinden bakın.</p>';\n\nconst html = `<!doctype html>\n<html lang=\"tr\">\n<body style=\"margin:0;padding:24px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;\">\n  <div style=\"max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:24px;\">\n    <h2 style=\"margin:0 0 8px;font-size:20px;\">Bir workflow hata verdi</h2>\n    <p style=\"margin:0 0 16px;color:#6b7280;\">${esc(when)}</p>\n    <table style=\"width:100%;border-collapse:collapse;font-size:15px;\">\n      <tr><td style=\"padding:6px 0;color:#6b7280;width:140px;\">Workflow</td><td style=\"padding:6px 0;font-weight:600;\">${esc(workflowName)}</td></tr>\n      <tr><td style=\"padding:6px 0;color:#6b7280;\">Düğüm</td><td style=\"padding:6px 0;font-weight:600;\">${esc(lastNode)}</td></tr>\n    </table>\n    <p style=\"margin:20px 0 6px;font-weight:600;\">Ne oldu?</p>\n    <p style=\"margin:0;line-height:1.5;\">${esc(explanation)}</p>\n    <p style=\"margin:20px 0 6px;font-weight:600;\">Ham hata</p>\n    <pre style=\"margin:0;padding:12px;background:#f9fafb;border-radius:8px;white-space:pre-wrap;word-break:break-word;font-size:13px;\">${esc(rawMessage)}</pre>\n    ${button}\n    <p style=\"margin:24px 0 0;font-size:12px;color:#9ca3af;\">Bu mail n8n hata bildirim workflow'u tarafından otomatik gönderildi.</p>\n  </div>\n</body>\n</html>`;\n\nreturn [{ json: { to: to.join(','), subject, html } }];\n"
+      },
+      "id": "prepare-mail-0002",
+      "name": "Mail Metnini Hazırla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "buckup.timar@gmail.com",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "send-mail-0003",
+      "name": "Mail Gönder",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_IN_N8N",
+          "name": "SMTP (hata bildirimi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Error Notifier\nAmaç: Diğer workflow'lar hata verdiğinde alıcılara Türkçe, kısa bir özet mail gönderir.\n\n- Hata tetikleyici: hatalı workflow'un adını, düğümünü ve hata mesajını alır.\n- Mail Metnini Hazırla: hatayı sade Türkçe açıklar ve alıcıları belirler.\n- Mail Gönder: SMTP ile gönderir; mailde n8n'deki çalıştırmaya bağlantı vardır.\n\nAlıcılar ve gönderen adresi TODO; doldurulmadan mail gönderilmez. Bu workflow kendi Error Workflow ayarında seçilmez (döngü olur).",
+        "height": 300,
+        "width": 460
+      },
+      "id": "error-proje-notu-0001",
+      "name": "Project Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -340
+      ]
+    }
+  ],
+  "connections": {
+    "Hata Tetikleyici": {
+      "main": [
+        [
+          {
+            "node": "Mail Metnini Hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail Metnini Hazırla": {
+      "main": [
+        [
+          {
+            "node": "Mail Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

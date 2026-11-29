@@ -1,6 +1,6 @@
 import { apiFetch } from '../lib/api-client';
 import { getDeviceId } from '../lib/device-id';
-import type { AuthResponse, EmployeeResponse } from '../types/api';
+import type { AuthResponse, CurrentEmployeeResponse } from '../types/api';
 
 export interface LoginInput {
   username: string;
@@ -22,8 +22,8 @@ export function login(input: LoginInput): Promise<AuthResponse> {
   });
 }
 
-export function fetchCurrentEmployee(): Promise<EmployeeResponse> {
-  return apiFetch<EmployeeResponse>('/auth/me');
+export function fetchCurrentEmployee(): Promise<CurrentEmployeeResponse> {
+  return apiFetch<CurrentEmployeeResponse>('/auth/me');
 }
 
 export function logout(): Promise<void> {

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { fetchCurrentEmployee } from './api/auth';
-import { AdminRoute, ProtectedRoute, VisitorCountsRoute } from './components/ProtectedRoute';
+import { PermissionRoute, ProtectedRoute, VisitorCountsRoute } from './components/ProtectedRoute';
 import { ConfirmHost } from './components/ConfirmHost';
 import { RecordInfoHost } from './components/RecordInfo';
 import { useSessionWatchdog } from './lib/session-watchdog';
@@ -39,7 +39,7 @@ function SessionBootstrap() {
 
   useEffect(() => {
     if (meQuery.data) {
-      setEmployee(meQuery.data);
+      setEmployee(meQuery.data, meQuery.data.permissions);
     }
   }, [meQuery.data, setEmployee]);
 
@@ -64,49 +64,49 @@ export function App() {
         <Route
           path="/employees"
           element={
-            <AdminRoute>
+            <PermissionRoute module="employees" action="read">
               <EmployeesPage />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route
           path="/employees/new"
           element={
-            <AdminRoute>
+            <PermissionRoute module="employees" action="create">
               <EmployeeFormPage mode="create" />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route
           path="/employees/:id"
           element={
-            <AdminRoute>
+            <PermissionRoute module="employees" action="read">
               <EmployeeFormPage mode="edit" />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route
           path="/kpi-templates"
           element={
-            <AdminRoute>
+            <PermissionRoute module="kpi" action="read">
               <KpiTemplatesPage />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route
           path="/kpi-templates/new"
           element={
-            <AdminRoute>
+            <PermissionRoute module="kpi" action="create">
               <KpiTemplateFormPage mode="create" />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route
           path="/kpi-templates/:id"
           element={
-            <AdminRoute>
+            <PermissionRoute module="kpi" action="read">
               <KpiTemplateFormPage mode="edit" />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route
@@ -144,25 +144,25 @@ export function App() {
         <Route
           path="/store-dashboard"
           element={
-            <AdminRoute>
+            <PermissionRoute module="store_dashboard" action="read">
               <StoreDashboardPage />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route
           path="/kpi-plans"
           element={
-            <AdminRoute>
+            <PermissionRoute module="kpi" action="read">
               <KpiPlansPage />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route
           path="/kpi-plans/:id"
           element={
-            <AdminRoute>
+            <PermissionRoute module="kpi" action="read">
               <KpiPlanFormPage />
-            </AdminRoute>
+            </PermissionRoute>
           }
         />
         <Route

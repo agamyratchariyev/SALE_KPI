@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -101,6 +102,8 @@ function inputSummary(item: KpiPlanItem, stores: StoreOption[], t: Translate): s
 }
 
 export function KpiPlanFormPage() {
+  const canUpdate = useCan('kpi', 'update');
+  const canDelete = useCan('kpi', 'delete');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -402,6 +405,7 @@ export function KpiPlanFormPage() {
             ) : null}
 
             {isOpen && recommendations.size > 0 ? (
+              canUpdate ? (
               <button
                 type="button"
                 onClick={() => void applyAll()}
@@ -409,6 +413,7 @@ export function KpiPlanFormPage() {
               >
                 {t('kpiPlanForm.applyAll')}
               </button>
+              ) : null
             ) : null}
 
             <div className="flex flex-col gap-3">
@@ -451,7 +456,7 @@ export function KpiPlanFormPage() {
                           inputMode="decimal"
                           min={0}
                           step="any"
-                          disabled={!isOpen}
+                          disabled={!isOpen || !canUpdate}
                           value={draft[item.id] ?? ''}
                           onChange={(event) =>
                             setDraft((previous) => ({ ...previous, [item.id]: event.target.value }))
@@ -461,6 +466,7 @@ export function KpiPlanFormPage() {
                         />
                       </div>
                       {isOpen && recommendation?.recommended !== null && recommendation ? (
+                        canUpdate ? (
                         <button
                           type="button"
                           onClick={() => void applyRecommendation(item, recommendation)}
@@ -468,6 +474,7 @@ export function KpiPlanFormPage() {
                         >
                           {t('kpiPlanForm.applyRecommendation')}
                         </button>
+                        ) : null
                       ) : null}
                     </div>
 
@@ -515,7 +522,7 @@ export function KpiPlanFormPage() {
                           inputMode="decimal"
                           min={0}
                           step="any"
-                          disabled={!isOpen}
+                          disabled={!isOpen || !canUpdate}
                           value={actualDraft[item.id] ?? ''}
                           onChange={(event) =>
                             setActualDraft((previous) => ({
@@ -561,6 +568,7 @@ export function KpiPlanFormPage() {
 
             {isOpen ? (
               <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:left-72 dark:border-slate-800 dark:bg-slate-950/95">
+                {canUpdate ? (
                 <button
                   type="button"
                   onClick={() => saveMutation.mutate()}
@@ -569,6 +577,8 @@ export function KpiPlanFormPage() {
                 >
                   {t('kpiPlanForm.save')}
                 </button>
+                ) : null}
+                {canUpdate ? (
                 <button
                   type="button"
                   onClick={() => calculateMutation.mutate()}
@@ -579,6 +589,8 @@ export function KpiPlanFormPage() {
                     ? t('kpiPlanForm.calculating')
                     : t('kpiPlanForm.calculate')}
                 </button>
+                ) : null}
+                {canDelete ? (
                 <button
                   type="button"
                   onClick={() => void removePlan()}
@@ -587,6 +599,7 @@ export function KpiPlanFormPage() {
                 >
                   {t('kpiPlanForm.deletePlan')}
                 </button>
+                ) : null}
               </div>
             ) : null}
           </div>

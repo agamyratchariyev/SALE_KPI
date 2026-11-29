@@ -29,7 +29,8 @@ import {
 } from '@nestjs/swagger';
 
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import {
   BulkDeleteResponse,
   BulkIdsDto,
@@ -71,7 +72,8 @@ export class KpiTemplatesController {
   }
 
   @Post('bulk-status')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'update')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -87,7 +89,8 @@ export class KpiTemplatesController {
   }
 
   @Post('bulk-copy')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'create')
   @ApiOperation({
     summary:
       'Seçilen KPI şablonlarını bütün satırlarıyla toplu olarak kopyalar (yalnız full_access).',
@@ -112,7 +115,8 @@ export class KpiTemplatesController {
   }
 
   @Post()
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'create')
   @ApiOperation({
     summary: 'KPI şablonu oluşturur (yalnız full_access).',
     description:
@@ -130,7 +134,8 @@ export class KpiTemplatesController {
   }
 
   @Put(':id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'update')
   @ApiOperation({
     summary: 'KPI şablonunu satırlarıyla birlikte tamamen değiştirir (yalnız full_access).',
     description:
@@ -153,7 +158,8 @@ export class KpiTemplatesController {
   }
 
   @Post(':id/copy')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'create')
   @ApiOperation({
     summary: 'KPI şablonunu bütün satırlarıyla birlikte kopyalar (yalnız full_access).',
     description:
@@ -176,7 +182,8 @@ export class KpiTemplatesController {
   }
 
   @Delete(':id')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'KPI şablonunu pasifleştirir (yalnız full_access).',
@@ -191,7 +198,8 @@ export class KpiTemplatesController {
   }
 
   @Delete(':id/permanent')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'KPI şablonunu kalıcı olarak siler (yalnız full_access).',
@@ -211,7 +219,8 @@ export class KpiTemplatesController {
   }
 
   @Post('bulk-delete')
-  @UseGuards(FullAccessGuard)
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('kpi', 'delete')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Seçilen KPI şablonlarını kalıcı olarak siler (yalnız full_access).',

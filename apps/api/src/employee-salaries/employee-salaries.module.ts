@@ -7,13 +7,17 @@ import { KpiAssignmentEntity } from '../kpi-assignments/entities/kpi-assignment.
 import { EmployeeSalaryEntity } from './entities/employee-salary.entity.js';
 import { EmployeeSalariesController } from './employee-salaries.controller.js';
 import { EmployeeSalariesService } from './employee-salaries.service.js';
+import { EmployeeAccessesModule } from '../employee-accesses/employee-accesses.module.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
 
 @Module({
   imports: [
+    EmployeeAccessesModule,
     TypeOrmModule.forFeature([EmployeeSalaryEntity, EmployeeEntity, KpiAssignmentEntity]),
     AuthModule,
   ],
   controllers: [EmployeeSalariesController],
-  providers: [EmployeeSalariesService],
+  providers: [
+    PermissionsGuard,EmployeeSalariesService],
 })
 export class EmployeeSalariesModule {}

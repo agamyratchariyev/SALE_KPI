@@ -10,7 +10,8 @@ import { FilesService } from './files.service.js';
 import { OrphanFilesCleanupService } from './orphan-files-cleanup.service.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([FileEntity]), AuthModule],
+  imports: [
+    TypeOrmModule.forFeature([FileEntity]), AuthModule],
   controllers: [FilesController],
   providers: [
     FileStorageService,

@@ -331,3 +331,8 @@ export function getTokenConfig(): TokenConfig {
     ),
   };
 }
+
+/** Redis for the employee access cache (ADR-076). `null` disables the cache. */
+export function getRedisUrl(): string | null {
+  return process.env.REDIS_URL?.trim() || null;
+}

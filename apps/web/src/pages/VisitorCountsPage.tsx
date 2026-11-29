@@ -20,7 +20,7 @@ import { localizeApiError } from '../i18n/api-errors';
 import { formatDate, formatNumber } from '../i18n/formatters';
 import { useTranslation, type Translate } from '../i18n/locale-store';
 import { ApiError } from '../lib/api-client';
-import { useAuthStore } from '../store/auth-store';
+import { useCan } from '../lib/permissions';
 import type { StoreVisitorCount } from '../types/api';
 import { confirmAction } from '../store/confirm-store';
 
@@ -324,16 +324,14 @@ function CountModal({ entry, initialStoreId, onClose, onSaved }: CountModalProps
  * Daily store visitor counts (ADR-043), the denominator of the conversion KPI. The page is
  * the list only: filtered by store and date range (right-hand panel, applied with "Apply"),
  * a count is added with the floating button and corrected by tapping it, both in a modal.
- * Employees with `canEnterVisitorCounts` and administrators reach it; nobody else
+ * Employees with create permission on `store_visitor_counts` (ADR-075) and administrators can enter counts; readers see the list
  * (`VisitorCountsRoute`, and the menu hides it).
  */
 export function VisitorCountsPage() {
   const { t, locale } = useTranslation();
   const queryClient = useQueryClient();
-  const canEnter = useAuthStore(
-    (state) =>
-      (state.employee?.canEnterVisitorCounts ?? false) || (state.employee?.fullAccess ?? false),
-  );
+  const canEnter = useCan('store_visitor_counts', 'create');
+  const canDelete = useCan('store_visitor_counts', 'delete');
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
   const activeFilterCount = countFilters(filters);
@@ -754,6 +752,7 @@ export function VisitorCountsPage() {
                       </div>
                     )}
                     {canEnter ? (
+                      canDelete ? (
                       <button
                         type="button"
                         onClick={() => void remove(entry)}
@@ -770,6 +769,7 @@ export function VisitorCountsPage() {
                       >
                         <TrashIcon />
                       </button>
+                      ) : null
                     ) : null}
                     <RecordInfoButton
                       tableName="store_visitor_counts"

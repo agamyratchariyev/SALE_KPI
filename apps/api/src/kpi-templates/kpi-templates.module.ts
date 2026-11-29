@@ -10,9 +10,12 @@ import { KpiTemplateItemEntity } from './entities/kpi-template-item.entity.js';
 import { KpiTemplateEntity } from './entities/kpi-template.entity.js';
 import { KpiTemplatesController } from './kpi-templates.controller.js';
 import { KpiTemplatesService } from './kpi-templates.service.js';
+import { EmployeeAccessesModule } from '../employee-accesses/employee-accesses.module.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
 
 @Module({
   imports: [
+    EmployeeAccessesModule,
     TypeOrmModule.forFeature([
       KpiTemplateEntity,
       KpiTemplateItemEntity,
@@ -24,6 +27,7 @@ import { KpiTemplatesService } from './kpi-templates.service.js';
     AuthModule,
   ],
   controllers: [KpiTemplatesController],
-  providers: [KpiTemplatesService],
+  providers: [
+    PermissionsGuard,KpiTemplatesService],
 })
 export class KpiTemplatesModule {}

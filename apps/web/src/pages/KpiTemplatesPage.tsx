@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -180,6 +181,9 @@ function TemplateCard({
 
 export function KpiTemplatesPage() {
   const { t, locale } = useTranslation();
+  const canCreate = useCan('kpi', 'create');
+  const canUpdate = useCan('kpi', 'update');
+  const canDelete = useCan('kpi', 'delete');
   const sentinelRef = useRef<HTMLDivElement>(null);
   // Search and status outlive the page, so leaving and coming back keeps them; a reload
   // starts again with no search and the active templates (kpi-template-list-store).
@@ -300,16 +304,16 @@ export function KpiTemplatesPage() {
   const withCount = (label: string, count: number) =>
     count === selectedTemplates.length ? label : `${label} (${formatNumber(count, locale)})`;
   const bulkActions: BulkAction[] = [
-    {
+    ...(canCreate ? [{
       key: 'copy',
       label: t('kpiTemplates.bulkCopy'),
-      tone: 'neutral',
+      tone: 'neutral' as const,
       onClick: () => {
         setNotice(null);
         setCopyTargets(selectedTemplates);
       },
-    },
-    ...(toActivate.length > 0
+    }] : []),
+    ...(canUpdate && toActivate.length > 0
       ? [
           {
             key: 'activate',
@@ -319,7 +323,7 @@ export function KpiTemplatesPage() {
           },
         ]
       : []),
-    ...(toDeactivate.length > 0
+    ...(canUpdate && toDeactivate.length > 0
       ? [
           {
             key: 'deactivate',
@@ -329,14 +333,14 @@ export function KpiTemplatesPage() {
           },
         ]
       : []),
-    {
+    ...(canDelete ? [{
       key: 'delete',
       label: t('kpiTemplates.bulkDelete'),
-      tone: 'danger',
+      tone: 'danger' as const,
       onClick: () => void runBulk('delete', selectedTemplates),
-    },
+    }] : []),
   ];
-  const bulkBarVisible = isBulkBarVisible(selectedTemplates.length, notice);
+  const bulkBarVisible = isBulkBarVisible(selectedTemplates.length, notice) && bulkActions.length > 0;
 
   const selectAllProps = {
     checked: allSelected,
@@ -574,7 +578,7 @@ export function KpiTemplatesPage() {
         />
       ) : null}
 
-      {!bulkBarVisible ? (
+      {!bulkBarVisible && canCreate ? (
         <Link
           to="/kpi-templates/new"
           aria-label={t('kpiTemplates.add')}

@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -120,6 +121,10 @@ export function KpiTemplateFormPage({ mode }: { mode: 'create' | 'edit' }) {
 }
 
 function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | undefined }) {
+  const canCreate = useCan('kpi', 'create');
+  const canUpdate = useCan('kpi', 'update');
+  const canDelete = useCan('kpi', 'delete');
+  const canWrite = useCan('kpi', mode === 'create' ? 'create' : 'update');
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -311,6 +316,7 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+<fieldset disabled={!(canWrite)} className="contents">
           {copiedFrom && template ? (
             <p
               role="status"
@@ -326,6 +332,7 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
               <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
                 {t('kpiTemplateForm.inactiveNotice')}
               </p>
+              {canUpdate ? (
               <button
                 type="button"
                 disabled={reactivateMutation.isPending}
@@ -339,6 +346,7 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
                   ? t('kpiTemplateForm.reactivating')
                   : t('kpiTemplateForm.reactivate')}
               </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -400,6 +408,7 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
             ))}
           </div>
 
+          {canUpdate ? (
           <button
             type="button"
             onClick={() =>
@@ -422,9 +431,11 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
             </svg>
             {t('kpiTemplateForm.addItem')}
           </button>
+          ) : null}
 
           {mode === 'edit' && template ? (
             <div className="mt-2">
+              {canCreate ? (
               <button
                 type="button"
                 onClick={() => {
@@ -446,6 +457,7 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
                 </svg>
                 {t('kpiTemplateForm.copy')}
               </button>
+              ) : null}
               <p className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">
                 {t('kpiTemplateForm.copyHint')}
               </p>
@@ -453,6 +465,7 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
           ) : null}
 
           {mode === 'edit' && template?.isActive ? (
+            canUpdate ? (
             <button
               type="button"
               disabled={deactivateMutation.isPending}
@@ -466,10 +479,12 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
                 ? t('kpiTemplateForm.deactivating')
                 : t('kpiTemplateForm.deactivate')}
             </button>
+            ) : null
           ) : null}
 
           {mode === 'edit' && template ? (
             <>
+              {canDelete ? (
               <button
                 type="button"
                 disabled={deleteMutation.isPending}
@@ -480,6 +495,7 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
                   ? t('kpiTemplateForm.deleting')
                   : t('kpiTemplateForm.delete')}
               </button>
+              ) : null}
               <p className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">
                 {t('kpiTemplateForm.deleteHint')}
               </p>
@@ -511,6 +527,7 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
               </p>
             ) : null}
 
+            {canWrite ? (
             <button
               type="submit"
               disabled={saveMutation.isPending}
@@ -521,7 +538,9 @@ function KpiTemplateForm({ mode, id }: { mode: 'create' | 'edit'; id: string | u
                 {saveMutation.isPending ? t('kpiTemplateForm.saving') : t('kpiTemplateForm.save')}
               </span>
             </button>
+            ) : null}
           </div>
+</fieldset>
         </form>
       )}
 

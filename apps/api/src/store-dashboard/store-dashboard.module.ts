@@ -9,9 +9,12 @@ import { StoreKpiWeekValueEntity } from './entities/store-kpi-week-value.entity.
 import { StoreDashboardRefreshService } from './store-dashboard-refresh.service.js';
 import { StoreDashboardController } from './store-dashboard.controller.js';
 import { StoreDashboardService } from './store-dashboard.service.js';
+import { EmployeeAccessesModule } from '../employee-accesses/employee-accesses.module.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
 
 @Module({
   imports: [
+    EmployeeAccessesModule,
     TypeOrmModule.forFeature([
       StoreKpiMonthValueEntity,
       StoreKpiWeekValueEntity,
@@ -21,6 +24,7 @@ import { StoreDashboardService } from './store-dashboard.service.js';
     AuthModule,
   ],
   controllers: [StoreDashboardController],
-  providers: [StoreDashboardService, StoreDashboardRefreshService],
+  providers: [
+    PermissionsGuard,StoreDashboardService, StoreDashboardRefreshService],
 })
 export class StoreDashboardModule {}

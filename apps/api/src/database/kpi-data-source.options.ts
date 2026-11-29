@@ -6,6 +6,7 @@ import { AuditGuardSubscriber } from '../audit/audit-guard.subscriber.js';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity.js';
 import { getKpiDatabaseConfig } from '../config/environment.js';
 import { DeviceSessionEntity } from '../device-sessions/entities/device-session.entity.js';
+import { EmployeeAccessEntity } from '../employee-accesses/entities/employee-access.entity.js';
 import { EmployeeEntity } from '../employees/entities/employee.entity.js';
 import { ErpEmployeeEntity } from '../erp-employees/entities/erp-employee.entity.js';
 import { FileEntity } from '../files/entities/file.entity.js';
@@ -21,6 +22,8 @@ import { EmployeeSalaryEntity } from '../employee-salaries/entities/employee-sal
 import { StoreKpiMonthValueEntity } from '../store-dashboard/entities/store-kpi-month-value.entity.js';
 import { StoreKpiWeekValueEntity } from '../store-dashboard/entities/store-kpi-week-value.entity.js';
 import { StoreVisitorCountEntity } from '../store-visitor-counts/entities/store-visitor-count.entity.js';
+import { SocialAccountFollowerSnapshotEntity } from '../social-accounts/entities/social-account-follower-snapshot.entity.js';
+import { SocialAccountEntity } from '../social-accounts/entities/social-account.entity.js';
 import { StoreEntity } from '../stores/entities/store.entity.js';
 
 export function getKpiDataSourceOptions(): DataSourceOptions {
@@ -51,6 +54,9 @@ export function getKpiDataSourceOptions(): DataSourceOptions {
       StoreKpiMonthValueEntity,
       StoreKpiWeekValueEntity,
       EmployeeSalaryEntity,
+      EmployeeAccessEntity,
+      SocialAccountEntity,
+      SocialAccountFollowerSnapshotEntity,
       AuditLogEntity,
     ],
     // Rejects writes to audited tables that bypass AuditService (ADR-036).

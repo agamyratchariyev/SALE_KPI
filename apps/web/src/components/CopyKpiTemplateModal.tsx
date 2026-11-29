@@ -1,3 +1,4 @@
+import { useCan } from '../lib/permissions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
@@ -37,6 +38,7 @@ interface CopyKpiTemplateModalProps {
  * whole selection, changing the default targets by a percentage on the way (ADR-070).
  */
 export function CopyKpiTemplateModal({ templates, onClose, onCopied }: CopyKpiTemplateModalProps) {
+  const canCreate = useCan('kpi', 'create');
   const { t, locale } = useTranslation();
   const queryClient = useQueryClient();
   const single = templates.length === 1 ? templates[0] : undefined;
@@ -209,6 +211,7 @@ export function CopyKpiTemplateModal({ templates, onClose, onCopied }: CopyKpiTe
             >
               {t('common.cancel')}
             </button>
+            {canCreate ? (
             <button
               type="submit"
               disabled={percent === null || copyMutation.isPending}
@@ -221,6 +224,7 @@ export function CopyKpiTemplateModal({ templates, onClose, onCopied }: CopyKpiTe
                   ? t('kpiCopy.copyTemplate')
                   : t('kpiCopy.copyTemplates', { count })}
             </button>
+            ) : null}
           </div>
         </div>
       </form>

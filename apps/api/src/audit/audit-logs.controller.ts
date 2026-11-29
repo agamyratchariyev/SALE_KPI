@@ -19,7 +19,8 @@ import {
 } from '@nestjs/swagger';
 
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
-import { FullAccessGuard } from '../auth/full-access.guard.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
+import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import { AuditLogListResponse, RecordInfoResponse } from './audit-log-response.js';
 import { AuditLogsService } from './audit-logs.service.js';
 import { ListAuditLogsQueryDto, TABLE_NAME_PATTERN } from './dto/list-audit-logs-query.dto.js';
@@ -37,11 +38,12 @@ class ParseTableNamePipe implements PipeTransform<string, string> {
 @ApiTags('audit')
 @ApiBearerAuth('access-token')
 @Controller()
-@UseGuards(AccessTokenGuard, FullAccessGuard)
+@UseGuards(AccessTokenGuard, PermissionsGuard)
 export class AuditLogsController {
   constructor(@Inject(AuditLogsService) private readonly auditLogsService: AuditLogsService) {}
 
   @Get('audit-logs')
+  @RequirePermission('audit_logs', 'read')
   @ApiOperation({
     summary: 'Kayıt değişiklik geçmişini yeniden eskiye, sayfalı listeler (yalnız full_access).',
     description:
@@ -53,6 +55,7 @@ export class AuditLogsController {
   }
 
   @Get('record-info/:tableName/:recordId')
+  @RequirePermission('audit_logs', 'read')
   @ApiOperation({
     summary:
       'Kaydı kimin, ne zaman oluşturduğunu ve son değiştirdiğini döner (yalnız full_access).',

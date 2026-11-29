@@ -12,11 +12,14 @@ import { KpiPeriodEntity } from './entities/kpi-period.entity.js';
 import { KpiPeriodExportService } from './kpi-period-export.service.js';
 import { KpiPeriodsController } from './kpi-periods.controller.js';
 import { KpiPeriodsService } from './kpi-periods.service.js';
+import { EmployeeAccessesModule } from '../employee-accesses/employee-accesses.module.js';
+import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
 
 @Module({
   // Plans, results, salaries, ERP codes and stores are only read here: for a period's plan
   // counts and for its Excel file (ADR-059).
   imports: [
+    EmployeeAccessesModule,
     TypeOrmModule.forFeature([
       KpiPeriodEntity,
       KpiAssignmentEntity,
@@ -29,6 +32,7 @@ import { KpiPeriodsService } from './kpi-periods.service.js';
     AuthModule,
   ],
   controllers: [KpiPeriodsController],
-  providers: [KpiPeriodsService, KpiPeriodExportService],
+  providers: [
+    PermissionsGuard,KpiPeriodsService, KpiPeriodExportService],
 })
 export class KpiPeriodsModule {}

@@ -3,6 +3,7 @@ import type { Request } from 'express';
 
 import type { EmployeeEntity } from '../employees/entities/employee.entity.js';
 import { EmployeeResponse } from '../employees/employee-response.js';
+import { ModulePermissionResponse } from '../employee-accesses/employee-access-response.js';
 import type { AccessTokenPayload } from './token.service.js';
 
 export class AuthResponse {
@@ -17,6 +18,9 @@ export class AuthResponse {
 
   @ApiProperty({ type: () => EmployeeResponse })
   employee: EmployeeResponse;
+
+  @ApiProperty({ type: () => [ModulePermissionResponse] })
+  permissions: ModulePermissionResponse[];
 
   @ApiProperty({ type: String, description: 'POST /auth/refresh çağrısında kullanılacak token.' })
   refreshToken: string;
@@ -61,4 +65,10 @@ export class DeviceSessionResponse {
 export interface AuthenticatedRequest extends Request {
   accessTokenPayload: AccessTokenPayload;
   employee: EmployeeEntity;
+}
+
+/** GET /auth/me: the profile plus the module permissions (ADR-075). */
+export class CurrentEmployeeResponse extends EmployeeResponse {
+  @ApiProperty({ type: () => [ModulePermissionResponse] })
+  permissions: ModulePermissionResponse[];
 }
