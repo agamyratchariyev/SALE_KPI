@@ -8,21 +8,6 @@ import type { KpiPlanSalary } from '../types/api';
 import { SalaryRevealProvider, SecretAmount } from './KpiSalary';
 import { ProgressMeter } from './ProgressMeter';
 
-function ChevronIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      className="h-5 w-5 flex-shrink-0 text-slate-400"
-    >
-      <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /**
  * The employee form's "KPI plans" tab: every plan the employee has, newest month first,
  * each opening the plan editor (`/kpi-plans/:id`). Plans are made on the KPI plans screen,
@@ -126,7 +111,6 @@ export function EmployeeKpiPlansPanel({ employeeId }: { employeeId: string }) {
                     </div>
                   )}
                 </div>
-                <ChevronIcon />
               </Link>
               {/* Outside the link: a hidden amount is a button, and tapping it must not navigate. */}
               {plan.salary ? <PlanSalaryRow salary={plan.salary} /> : null}

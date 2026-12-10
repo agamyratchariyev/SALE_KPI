@@ -9,6 +9,8 @@ import { RecordInfoHost } from './components/RecordInfo';
 import { useSessionWatchdog } from './lib/session-watchdog';
 import { EmployeeFormPage } from './pages/EmployeeFormPage';
 import { EmployeesPage } from './pages/EmployeesPage';
+import { ItemDetailPage } from './pages/ItemDetailPage';
+import { ItemsPage } from './pages/ItemsPage';
 import { KpiPlanFormPage } from './pages/KpiPlanFormPage';
 import { KpiPlansPage } from './pages/KpiPlansPage';
 import { KpiTemplateFormPage } from './pages/KpiTemplateFormPage';
@@ -16,7 +18,8 @@ import { KpiTemplatesPage } from './pages/KpiTemplatesPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyKpiPage } from './pages/MyKpiPage';
-import { SessionsPage } from './pages/SessionsPage';
+import { SocialAccountFormPage } from './pages/SocialAccountFormPage';
+import { SocialAccountsPage } from './pages/SocialAccountsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StoreDashboardPage } from './pages/StoreDashboardPage';
 import { VisitorCountsPage } from './pages/VisitorCountsPage';
@@ -110,6 +113,46 @@ export function App() {
           }
         />
         <Route
+          path="/items"
+          element={
+            <ProtectedRoute>
+              <ItemsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/items/:itemRef"
+          element={
+            <ProtectedRoute>
+              <ItemDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/social-accounts"
+          element={
+            <ProtectedRoute>
+              <SocialAccountsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/social-accounts/new"
+          element={
+            <PermissionRoute module="social_accounts" action="create">
+              <SocialAccountFormPage mode="create" />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/social-accounts/:id"
+          element={
+            <ProtectedRoute>
+              <SocialAccountFormPage mode="edit" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/settings"
           element={
             <ProtectedRoute>
@@ -117,14 +160,7 @@ export function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/sessions"
-          element={
-            <ProtectedRoute>
-              <SessionsPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/sessions" element={<Navigate to="/settings?tab=sessions" replace />} />
         <Route
           path="/leaderboard"
           element={

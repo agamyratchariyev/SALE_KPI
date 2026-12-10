@@ -34,6 +34,7 @@ import { StoreKpiIcon } from '../components/StoreKpiIcon';
 import { formatMonthName, formatNumber } from '../i18n/formatters';
 import { useTranslation } from '../i18n/locale-store';
 import type { Locale } from '../i18n/translations';
+import { StoreKpiExportButton } from '../components/StoreKpiExportButton';
 import { StoreDashboardWeekly } from './StoreDashboardWeekly';
 import type {
   StoreDashboardComparison,
@@ -602,12 +603,15 @@ function KpiHeader({
   currency,
   year,
   previousYear,
+  action,
 }: {
   kpi: StoreDashboardKpi;
   comparison: StoreDashboardComparison;
   currency: Currency;
   year: number;
   previousYear: number;
+  /** Sits in the free cell of the figures row (the Excel download). */
+  action?: ReactNode;
 }) {
   const { t, locale } = useTranslation();
   const names = kpiNames(kpi, locale, t);
@@ -655,6 +659,7 @@ function KpiHeader({
             tone={growthTone(summary.difference)}
           />
         )}
+        {action ? <div className="flex items-center justify-end">{action}</div> : null}
       </div>
       {kpi.aggregation === 'average' ? (
         <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
@@ -1217,7 +1222,19 @@ function KpiTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <KpiHeader {...props} />
+      <KpiHeader
+        {...props}
+        action={
+          <StoreKpiExportButton
+            request={{
+              code: kpi.code,
+              view: 'monthly',
+              year: data.year,
+              currency: kpi.unit === 'money' ? currency : undefined,
+            }}
+          />
+        }
+      />
       {/* The numbers come first; the chart below draws the same months. */}
       <div className="grid gap-4 lg:grid-cols-5">
         <div

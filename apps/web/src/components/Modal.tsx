@@ -14,7 +14,7 @@ interface ModalProps {
    * `sm` (default) fits a short form. `lg` is for reading long content: wider, and its body
    * scrolls under a fixed header. `sm` does not scroll, so dropdowns inside it are not cut off.
    */
-  size?: 'sm' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
   /** Above every other modal: the app-wide confirmation dialog. */
   stacked?: boolean;
 }
@@ -28,7 +28,8 @@ export function Modal({
   size = 'sm',
   stacked = false,
 }: ModalProps) {
-  const isLarge = size === 'lg';
+  // `md` scrolls like `lg`, at the width of one card.
+  const isLarge = size !== 'sm';
   const { t } = useTranslation();
   // Only the modal scrolls while it is open, never the page behind it as well.
   useScrollLock(open);
@@ -54,7 +55,9 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         className={`relative z-10 w-full rounded-t-3xl border border-slate-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900 ${
-          isLarge ? 'flex max-h-[90dvh] max-w-2xl flex-col' : 'max-w-sm'
+          isLarge
+            ? `flex max-h-[90dvh] flex-col ${size === 'lg' ? 'max-w-2xl' : 'max-w-md'}`
+            : 'max-w-sm'
         }`}
       >
         <div className="mb-4 flex flex-shrink-0 items-center justify-between gap-2">

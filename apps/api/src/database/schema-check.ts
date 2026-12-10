@@ -52,6 +52,13 @@ const REQUIRED_OBJECTS = [
   { name: 'dbo.social_accounts', type: 'U' },
   { name: 'dbo.social_account_follower_snapshots', type: 'U' },
   { name: 'dbo.audit_logs', type: 'U' },
+  // Item catalogue: card and warehouse stock views over Tiger, and our photos (ADR-079).
+  { name: 'dbo.tiger_gntotst', type: 'SN' },
+  { name: 'dbo.tiger_warehouses', type: 'SN' },
+  { name: 'dbo.items', type: 'V' },
+  { name: 'dbo.item_warehouse_stocks', type: 'V' },
+  { name: 'dbo.item_barcodes', type: 'V' },
+  { name: 'dbo.item_images', type: 'U' },
   { name: 'dbo.stores', type: 'V' },
   { name: 'dbo.erp_employees', type: 'V' },
   // KPI report views with their Tiger synonyms and helpers (ADR-038).

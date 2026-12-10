@@ -3,7 +3,6 @@ import type { LeaderboardResponse } from '../types/api';
 
 export interface LeaderboardQuery {
   periodId?: string | undefined;
-  templateId?: string | undefined;
   /** Only employees whose default store this is (ADR-058). */
   storeId?: number | undefined;
 }
@@ -14,10 +13,6 @@ export function getLeaderboard(query: LeaderboardQuery = {}): Promise<Leaderboar
 
   if (query.periodId) {
     params.set('periodId', query.periodId);
-  }
-
-  if (query.templateId) {
-    params.set('templateId', query.templateId);
   }
 
   if (query.storeId !== undefined) {

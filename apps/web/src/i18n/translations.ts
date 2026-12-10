@@ -11,9 +11,10 @@ type EmployeeAccessModuleKey =
   | 'social_accounts'
   | 'social_posts'
   | 'social_dashboard'
-  | 'audit_logs';
+  | 'audit_logs'
+  | 'item_images';
 
-type EmployeeAccessGroupKey = 'people' | 'kpi' | 'store' | 'social' | 'system';
+type EmployeeAccessGroupKey = 'people' | 'kpi' | 'store' | 'items' | 'social' | 'system';
 
 export const SUPPORTED_LOCALES: Locale[] = ['tr', 'en', 'ru', 'tk'];
 
@@ -42,6 +43,8 @@ interface TranslationShape {
     clearSelection: string;
     selectAll: string;
     selectItem: string;
+    loading: string;
+    retry: string;
   };
   login: {
     brand: string;
@@ -69,10 +72,136 @@ interface TranslationShape {
     navMyKpi: string;
     navKpiPlans: string;
     navVisitorCounts: string;
+    navSocialAccounts: string;
+    navItems: string;
     navStoreDashboard: string;
     navKpiTemplates: string;
     navSettings: string;
     navSessions: string;
+  };
+  items: {
+    filters: string;
+    sortLabel: string;
+    sortNameAsc: string;
+    sortNameDesc: string;
+    sortCode: string;
+    sortStockDesc: string;
+    sortStockAsc: string;
+    sortNewest: string;
+    filterAll: string;
+    filterInStock: string;
+    filterNoStock: string;
+    filterWithPhoto: string;
+    filterNoPhoto: string;
+    filterActive: string;
+    status: string;
+    tabGeneral: string;
+    previousPhoto: string;
+    noPhoto: string;
+    barcode: string;
+    barcodeNotFound: string;
+    openItem: string;
+    card: string;
+    price: string;
+    nextPhoto: string;
+    title: string;
+    search: string;
+    searchPlaceholder: string;
+    totalCount: string;
+    loading: string;
+    empty: string;
+    errorLoading: string;
+    errorSaving: string;
+    photo: string;
+    code: string;
+    name: string;
+    name2: string;
+    group: string;
+    specode: string;
+    specode2: string;
+    specode3: string;
+    specode4: string;
+    specode5: string;
+    stock: string;
+    totalStock: string;
+    stocks: string;
+    photos: string;
+    actions: string;
+    inactive: string;
+    noPhotos: string;
+    addPhoto: string;
+    replace: string;
+    delete: string;
+    confirmDelete: string;
+    makeMain: string;
+    main: string;
+    type: string;
+    enlarge: string;
+    outputSize: string;
+    types: { NORMAL: string; ON_MODEL: string; DETAIL: string };
+  };
+  socialAccounts: {
+    filters: string;
+    sortLabel: string;
+    sortNameAsc: string;
+    sortNameDesc: string;
+    sortUsernameAsc: string;
+    sortNewest: string;
+    sortOldest: string;
+    addAccount: string;
+    totalCount: string;
+    title: string;
+    newAccount: string;
+    editAccount: string;
+    search: string;
+    searchPlaceholder: string;
+    platformFilter: string;
+    platformAll: string;
+    statusFilter: string;
+    statusAll: string;
+    statusActive: string;
+    statusInactive: string;
+    platformInstagram: string;
+    platformTiktok: string;
+    empty: string;
+    emptyHint: string;
+    loading: string;
+    errorLoading: string;
+    pagePrev: string;
+    pageNext: string;
+    pageInfo: string;
+    activeBadge: string;
+    inactiveBadge: string;
+    responsible: string;
+    noResponsible: string;
+    platform: string;
+    displayName: string;
+    displayNameRequired: string;
+    username: string;
+    usernameHint: string;
+    profileUrl: string;
+    profileUrlHint: string;
+    invalidUrl: string;
+    responsibleLabel: string;
+    responsibleSearchPlaceholder: string;
+    save: string;
+    saving: string;
+    deactivate: string;
+    deactivating: string;
+    reactivate: string;
+    reactivating: string;
+    readOnlyHint: string;
+    saveError: string;
+    conflictError: string;
+    deactivateError: string;
+    reactivateError: string;
+    notFound: string;
+    searchNoResults: string;
+    searchLoading: string;
+    searchError: string;
+    backToList: string;
+    createTitle: string;
+    editTitle: string;
   };
   employees: {
     title: string;
@@ -119,6 +248,7 @@ interface TranslationShape {
     selfSelectHint: string;
   };
   settings: {
+    tabGeneral: string;
     profilePhoto: string;
     changePhoto: string;
     cropPhoto: string;
@@ -434,6 +564,7 @@ interface TranslationShape {
         visitDate: string;
         visitorCount: string;
       };
+      item_images: { itemRef: string; fileId: string; type: string; isMain: string };
       employee_salaries: {
         employeeId: string;
         effectiveMonth: string;
@@ -585,8 +716,6 @@ interface TranslationShape {
   leaderboard: {
     title: string;
     period: string;
-    templateFilter: string;
-    allTemplates: string;
     store: string;
     allStores: string;
     loading: string;
@@ -835,6 +964,11 @@ interface TranslationShape {
     };
   };
   storeDashboard: {
+    exportButton: string;
+    exportTitle: string;
+    exportPasswordMessage: string;
+    exportConfirm: string;
+    exportError: string;
     title: string;
     year: string;
     yearOption: string;
@@ -1003,6 +1137,8 @@ export const translations: Record<Locale, TranslationShape> = {
       clearSelection: 'Seçimi temizle',
       selectAll: 'Listelenenlerin tümünü seç',
       selectItem: '{name} seç',
+      loading: 'Yükleniyor…',
+      retry: 'Tekrar dene',
     },
     login: {
       brand: 'Retail KPI Platform',
@@ -1031,10 +1167,136 @@ export const translations: Record<Locale, TranslationShape> = {
       navMyKpi: 'KPI’larım',
       navKpiPlans: 'KPI planları',
       navVisitorCounts: 'Ziyaretçi sayıları',
+      navSocialAccounts: 'Sosyal medya',
+      navItems: 'Malzemeler',
       navStoreDashboard: 'Mağaza dashboard’u',
       navKpiTemplates: 'KPI şablonları',
       navSettings: 'Ayarlar',
       navSessions: 'Oturumlarım',
+    },
+    items: {
+      filters: 'Filtreler',
+      sortLabel: 'Sıralama',
+      sortNameAsc: 'Ad (A–Z)',
+      sortNameDesc: 'Ad (Z–A)',
+      sortCode: 'Koda göre',
+      sortStockDesc: 'Stok: çoktan aza',
+      sortStockAsc: 'Stok: azdan çoğa',
+      sortNewest: 'En yeni',
+      filterAll: 'Tümü',
+      filterInStock: 'Stokta var',
+      filterNoStock: 'Stokta yok',
+      filterWithPhoto: 'Fotoğraflı',
+      filterNoPhoto: 'Fotoğrafsız',
+      filterActive: 'Aktif',
+      status: 'Durum',
+      tabGeneral: 'Genel bilgiler',
+      previousPhoto: 'Önceki fotoğraf',
+      noPhoto: 'Fotoğraf yok',
+      barcode: 'Barkod',
+      barcodeNotFound: 'Bu barkodla kayıtlı malzeme yok.',
+      openItem: 'Malzemeyi aç',
+      card: 'Malzeme kartı',
+      price: 'Fiyat',
+      nextPhoto: 'Sonraki fotoğraf',
+      title: 'Malzemeler',
+      search: 'Malzeme ara',
+      searchPlaceholder: 'Barkod, kod, ad, beden…',
+      totalCount: '{count} malzeme',
+      loading: 'Yükleniyor…',
+      empty: 'Malzeme bulunamadı.',
+      errorLoading: 'Malzemeler yüklenemedi.',
+      errorSaving: 'Fotoğraf kaydedilemedi.',
+      photo: 'Fotoğraf',
+      code: 'Kod',
+      name: 'Ad',
+      name2: 'İkinci ad',
+      group: 'Grup',
+      specode: 'Özel kod',
+      specode2: 'Özel kod 2',
+      specode3: 'Özel kod 3',
+      specode4: 'Özel kod 4',
+      specode5: 'Özel kod 5',
+      stock: 'Stok',
+      totalStock: 'Toplam stok',
+      stocks: 'Stoklar',
+      photos: 'Fotoğraflar',
+      actions: 'İşlemler',
+      inactive: 'Pasif',
+      noPhotos: 'Henüz fotoğraf yok.',
+      addPhoto: 'Fotoğraf ekle',
+      replace: 'Değiştir',
+      delete: 'Sil',
+      confirmDelete: 'Bu fotoğraf silinsin mi?',
+      makeMain: 'Ana yap',
+      main: 'Ana',
+      type: 'Fotoğraf tipi',
+      enlarge: 'Fotoğrafı büyüt',
+      outputSize: 'Kaydedilecek boyut: {side} × {side} px',
+      types: { NORMAL: 'Ürün (beyaz fon)', ON_MODEL: 'Manken üzerinde', DETAIL: 'Detay' },
+    },
+    socialAccounts: {
+      filters: 'Filtreler',
+      sortLabel: 'Sırala',
+      sortNameAsc: 'Ada göre (A→Z)',
+      sortNameDesc: 'Ada göre (Z→A)',
+      sortUsernameAsc: 'Kullanıcı adına göre (A→Z)',
+      sortNewest: 'En yeni',
+      sortOldest: 'En eski',
+      addAccount: 'Hesap ekle',
+      totalCount: '{count} hesap',
+      title: 'Sosyal medya hesapları',
+      newAccount: 'Yeni hesap',
+      editAccount: 'Hesabı düzenle',
+      search: 'Ara',
+      searchPlaceholder: 'Ad veya kullanıcı adı',
+      platformFilter: 'Platform',
+      platformAll: 'Tüm platformlar',
+      statusFilter: 'Durum',
+      statusAll: 'Tümü',
+      statusActive: 'Aktif',
+      statusInactive: 'Pasif',
+      platformInstagram: 'Instagram',
+      platformTiktok: 'TikTok',
+      empty: 'Gösterilecek hesap yok.',
+      emptyHint: 'Filtreleri değiştirin ya da yeni bir hesap ekleyin.',
+      loading: 'Yükleniyor…',
+      errorLoading: 'Hesaplar yüklenemedi.',
+      pagePrev: 'Önceki',
+      pageNext: 'Sonraki',
+      pageInfo: '{page} / {pages}',
+      activeBadge: 'Aktif',
+      inactiveBadge: 'Pasif',
+      responsible: 'Sorumlu',
+      noResponsible: 'Sorumlu yok',
+      platform: 'Platform',
+      displayName: 'Görünen ad',
+      displayNameRequired: 'Görünen ad zorunludur.',
+      username: 'Kullanıcı adı',
+      usernameHint: 'Başındaki @ otomatik kaldırılır. Aynı platformda tekrar edemez.',
+      profileUrl: 'Hesap bağlantısı',
+      profileUrlHint: 'https:// ile başlamalı.',
+      invalidUrl: 'Bağlantı https:// ile başlayan geçerli bir adres olmalı.',
+      responsibleLabel: 'Sorumlu çalışan',
+      responsibleSearchPlaceholder: 'Çalışan ara',
+      save: 'Kaydet',
+      saving: 'Kaydediliyor…',
+      deactivate: 'Hesabı pasifleştir',
+      deactivating: 'Pasifleştiriliyor…',
+      reactivate: 'Hesabı yeniden etkinleştir',
+      reactivating: 'Etkinleştiriliyor…',
+      readOnlyHint: 'Bu hesabı görüntüleyebilirsiniz; değiştirme yetkiniz yok.',
+      saveError: 'Hesap kaydedilemedi.',
+      conflictError: 'Bu platformda bu kullanıcı adı zaten kayıtlı.',
+      deactivateError: 'Hesap pasifleştirilemedi.',
+      reactivateError: 'Hesap etkinleştirilemedi.',
+      notFound: 'Hesap bulunamadı ya da görüntüleme yetkiniz yok.',
+      searchNoResults: 'Sonuç yok',
+      searchLoading: 'Aranıyor…',
+      searchError: 'Çalışanlar yüklenemedi.',
+      backToList: 'Hesaplara dön',
+      createTitle: 'Yeni sosyal medya hesabı',
+      editTitle: 'Hesabı düzenle',
     },
     employees: {
       title: 'Çalışanlar',
@@ -1082,6 +1344,7 @@ export const translations: Record<Locale, TranslationShape> = {
       selfSelectHint: 'Kendi hesabınızı toplu işlemle değiştiremezsiniz.',
     },
     settings: {
+      tabGeneral: 'Genel',
       profilePhoto: 'Profil fotoğrafı',
       changePhoto: 'Fotoğrafı değiştir',
       cropPhoto: 'Fotoğrafı kırp',
@@ -1159,6 +1422,7 @@ export const translations: Record<Locale, TranslationShape> = {
         people: 'Çalışanlar ve maaşlar',
         kpi: 'KPI',
         store: 'Mağaza',
+        items: 'Malzemeler',
         social: 'Sosyal medya',
         system: 'Sistem',
       },
@@ -1172,6 +1436,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_posts: 'Sosyal medya paylaşımları',
         social_dashboard: 'Sosyal medya paneli',
         audit_logs: 'Kayıt izi',
+        item_images: 'Malzeme fotoğrafı',
       },
       info: {
         employees: 'Çalışan kartlarını ve listesini görür. Oluştur: yeni çalışan ekler. Güncelle: adını, görevini ve mağazasını değiştirir. Sil: çalışanı pasifleştirir. Tam yetki "Yönetici erişimi" kutusundan verilir.',
@@ -1183,6 +1448,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_posts: 'Paylaşımları ve ölçüm sonuçlarını görür ve günceller. Bu ekrandan paylaşım eklenmez veya silinmez.',
         social_dashboard: 'Hesap panosunu (takipçi ve ölçüm özetlerini) görür. Yalnızca okuma.',
         audit_logs: 'Kimin neyi ne zaman değiştirdiğini gösteren kayıt geçmişini görür. Yalnızca okuma içindir; değiştirilemez.',
+        item_images: 'Malzeme fotoğraflarını ekler, değiştirir, siler ve ana fotoğrafı seçer. Malzemeleri, fotoğrafları ve stoğu herkes görür.',
       },
     },
     employeeForm: {
@@ -1435,6 +1701,12 @@ export const translations: Record<Locale, TranslationShape> = {
           visitDate: 'Gün',
           visitorCount: 'Giren kişi sayısı',
         },
+        item_images: {
+          itemRef: 'Malzeme kartı',
+          fileId: 'Dosya',
+          type: 'Fotoğraf tipi',
+          isMain: 'Ana fotoğraf',
+        },
         employee_salaries: {
           employeeId: 'Çalışan',
           effectiveMonth: 'Geçerli olduğu ay',
@@ -1594,8 +1866,6 @@ export const translations: Record<Locale, TranslationShape> = {
     leaderboard: {
       title: 'Sıralama tablosu',
       period: 'Dönem',
-      templateFilter: 'Şablona göre süz',
-      allTemplates: 'Tümü',
       store: 'Mağaza',
       allStores: 'Tüm mağazalar',
       loading: 'Yükleniyor…',
@@ -1865,6 +2135,11 @@ export const translations: Record<Locale, TranslationShape> = {
       },
     },
     storeDashboard: {
+      exportButton: 'Excel indir',
+      exportTitle: 'Excel dosyasını indir',
+      exportPasswordMessage: 'Bu KPI\'ın değerlerini Excel olarak indirmek için kendi şifrenizi girin.',
+      exportConfirm: 'İndir',
+      exportError: 'Excel dosyası indirilemedi.',
       title: 'Mağaza dashboard’u',
       year: 'Yıl',
       yearOption: '{year} · {previous} ile',
@@ -2034,6 +2309,8 @@ export const translations: Record<Locale, TranslationShape> = {
       clearSelection: 'Clear selection',
       selectAll: 'Select all listed',
       selectItem: 'Select {name}',
+      loading: 'Loading…',
+      retry: 'Try again',
     },
     login: {
       brand: 'Retail KPI Platform',
@@ -2062,10 +2339,136 @@ export const translations: Record<Locale, TranslationShape> = {
       navMyKpi: 'My KPI',
       navKpiPlans: 'KPI plans',
       navVisitorCounts: 'Visitor counts',
+      navSocialAccounts: 'Social media',
+      navItems: 'Items',
       navStoreDashboard: 'Store dashboard',
       navKpiTemplates: 'KPI templates',
       navSessions: 'My sessions',
       navSettings: 'Settings',
+    },
+    items: {
+      filters: 'Filters',
+      sortLabel: 'Sort',
+      sortNameAsc: 'Name (A–Z)',
+      sortNameDesc: 'Name (Z–A)',
+      sortCode: 'By code',
+      sortStockDesc: 'Stock: high to low',
+      sortStockAsc: 'Stock: low to high',
+      sortNewest: 'Newest',
+      filterAll: 'All',
+      filterInStock: 'In stock',
+      filterNoStock: 'Out of stock',
+      filterWithPhoto: 'With photo',
+      filterNoPhoto: 'Without photo',
+      filterActive: 'Active',
+      status: 'Status',
+      tabGeneral: 'General',
+      previousPhoto: 'Previous photo',
+      noPhoto: 'No photo',
+      barcode: 'Barcode',
+      barcodeNotFound: 'No item has this barcode.',
+      openItem: 'Open item',
+      card: 'Item card',
+      price: 'Price',
+      nextPhoto: 'Next photo',
+      title: 'Items',
+      search: 'Search items',
+      searchPlaceholder: 'Barcode, code, name, size…',
+      totalCount: '{count} items',
+      loading: 'Loading…',
+      empty: 'No items found.',
+      errorLoading: 'Could not load the items.',
+      errorSaving: 'Could not save the photo.',
+      photo: 'Photo',
+      code: 'Code',
+      name: 'Name',
+      name2: 'Second name',
+      group: 'Group',
+      specode: 'Special code',
+      specode2: 'Special code 2',
+      specode3: 'Special code 3',
+      specode4: 'Special code 4',
+      specode5: 'Special code 5',
+      stock: 'Stock',
+      totalStock: 'Total stock',
+      stocks: 'Stocks',
+      photos: 'Photos',
+      actions: 'Actions',
+      inactive: 'Inactive',
+      noPhotos: 'No photos yet.',
+      addPhoto: 'Add photo',
+      replace: 'Replace',
+      delete: 'Delete',
+      confirmDelete: 'Delete this photo?',
+      makeMain: 'Make main',
+      main: 'Main',
+      type: 'Photo type',
+      enlarge: 'Enlarge photo',
+      outputSize: 'Saved size: {side} × {side} px',
+      types: { NORMAL: 'Product (white background)', ON_MODEL: 'On model', DETAIL: 'Detail' },
+    },
+    socialAccounts: {
+      filters: 'Filters',
+      sortLabel: 'Sort',
+      sortNameAsc: 'Name (A→Z)',
+      sortNameDesc: 'Name (Z→A)',
+      sortUsernameAsc: 'Username (A→Z)',
+      sortNewest: 'Newest',
+      sortOldest: 'Oldest',
+      addAccount: 'Add account',
+      totalCount: '{count} accounts',
+      title: 'Social media accounts',
+      newAccount: 'New account',
+      editAccount: 'Edit account',
+      search: 'Search',
+      searchPlaceholder: 'Name or username',
+      platformFilter: 'Platform',
+      platformAll: 'All platforms',
+      statusFilter: 'Status',
+      statusAll: 'All',
+      statusActive: 'Active',
+      statusInactive: 'Inactive',
+      platformInstagram: 'Instagram',
+      platformTiktok: 'TikTok',
+      empty: 'No accounts to show.',
+      emptyHint: 'Change the filters or add a new account.',
+      loading: 'Loading…',
+      errorLoading: 'Could not load accounts.',
+      pagePrev: 'Previous',
+      pageNext: 'Next',
+      pageInfo: '{page} / {pages}',
+      activeBadge: 'Active',
+      inactiveBadge: 'Inactive',
+      responsible: 'Responsible',
+      noResponsible: 'No one responsible',
+      platform: 'Platform',
+      displayName: 'Display name',
+      displayNameRequired: 'Display name is required.',
+      username: 'Username',
+      usernameHint: 'A leading @ is removed automatically. Cannot repeat on the same platform.',
+      profileUrl: 'Account link',
+      profileUrlHint: 'Must start with https://.',
+      invalidUrl: 'The link must be a valid address starting with https://.',
+      responsibleLabel: 'Responsible employee',
+      responsibleSearchPlaceholder: 'Search employees',
+      save: 'Save',
+      saving: 'Saving…',
+      deactivate: 'Deactivate account',
+      deactivating: 'Deactivating…',
+      reactivate: 'Reactivate account',
+      reactivating: 'Reactivating…',
+      readOnlyHint: 'You can view this account but not change it.',
+      saveError: 'Could not save the account.',
+      conflictError: 'This username is already registered on this platform.',
+      deactivateError: 'Could not deactivate the account.',
+      reactivateError: 'Could not reactivate the account.',
+      notFound: 'Account not found or you cannot view it.',
+      searchNoResults: 'No results',
+      searchLoading: 'Searching…',
+      searchError: 'Could not load employees.',
+      backToList: 'Back to accounts',
+      createTitle: 'New social media account',
+      editTitle: 'Edit account',
     },
     employees: {
       title: 'Employees',
@@ -2113,6 +2516,7 @@ export const translations: Record<Locale, TranslationShape> = {
       selfSelectHint: 'You cannot change your own account with a bulk action.',
     },
     settings: {
+      tabGeneral: 'General',
       profilePhoto: 'Profile photo',
       changePhoto: 'Change photo',
       cropPhoto: 'Crop photo',
@@ -2190,6 +2594,7 @@ export const translations: Record<Locale, TranslationShape> = {
         people: 'Employees and salaries',
         kpi: 'KPI',
         store: 'Store',
+        items: 'Items',
         social: 'Social media',
         system: 'System',
       },
@@ -2203,6 +2608,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_posts: 'Social media posts',
         social_dashboard: 'Social media dashboard',
         audit_logs: 'Record history',
+        item_images: 'Item photos',
       },
       info: {
         employees: 'Sees employee cards and the list. Create: adds new employees. Update: changes name, job title and store. Delete: deactivates an employee. Full access is granted with the "Admin access" box.',
@@ -2214,6 +2620,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_posts: 'Sees and updates posts and their measured results. Posts cannot be added or deleted here.',
         social_dashboard: 'Sees the account dashboard (follower and measurement summaries). Read only.',
         audit_logs: 'Sees the history of who changed what and when. Read only; it cannot be changed.',
+        item_images: 'Adds, replaces and deletes item photos and picks the main one. Everyone sees the items, photos and stock.',
       },
     },
     employeeForm: {
@@ -2465,6 +2872,12 @@ export const translations: Record<Locale, TranslationShape> = {
           visitDate: 'Day',
           visitorCount: 'People who came in',
         },
+        item_images: {
+          itemRef: 'Item card',
+          fileId: 'File',
+          type: 'Photo type',
+          isMain: 'Main photo',
+        },
         employee_salaries: {
           employeeId: 'Employee',
           effectiveMonth: 'Effective from',
@@ -2624,8 +3037,6 @@ export const translations: Record<Locale, TranslationShape> = {
     leaderboard: {
       title: 'Leaderboard',
       period: 'Period',
-      templateFilter: 'Filter by template',
-      allTemplates: 'All',
       store: 'Store',
       allStores: 'All stores',
       loading: 'Loading…',
@@ -2893,6 +3304,11 @@ export const translations: Record<Locale, TranslationShape> = {
       },
     },
     storeDashboard: {
+      exportButton: 'Download Excel',
+      exportTitle: 'Download Excel file',
+      exportPasswordMessage: 'Enter your own password to download this KPI\'s values as Excel.',
+      exportConfirm: 'Download',
+      exportError: 'Could not download the Excel file.',
       title: 'Store dashboard',
       year: 'Year',
       yearOption: '{year} vs {previous}',
@@ -3064,6 +3480,8 @@ export const translations: Record<Locale, TranslationShape> = {
       clearSelection: 'Снять выделение',
       selectAll: 'Выбрать все в списке',
       selectItem: 'Выбрать: {name}',
+      loading: 'Загрузка…',
+      retry: 'Повторить',
     },
     login: {
       brand: 'Retail KPI Platform',
@@ -3092,10 +3510,136 @@ export const translations: Record<Locale, TranslationShape> = {
       navMyKpi: 'Мои KPI',
       navKpiPlans: 'Планы KPI',
       navVisitorCounts: 'Посетители',
+      navSocialAccounts: 'Соцсети',
+      navItems: 'Товары',
       navStoreDashboard: 'Дашборд магазинов',
       navKpiTemplates: 'Шаблоны KPI',
       navSessions: 'Мои сессии',
       navSettings: 'Настройки',
+    },
+    items: {
+      filters: 'Фильтры',
+      sortLabel: 'Сортировка',
+      sortNameAsc: 'Название (А–Я)',
+      sortNameDesc: 'Название (Я–А)',
+      sortCode: 'По коду',
+      sortStockDesc: 'Остаток: по убыванию',
+      sortStockAsc: 'Остаток: по возрастанию',
+      sortNewest: 'Новые',
+      filterAll: 'Все',
+      filterInStock: 'В наличии',
+      filterNoStock: 'Нет в наличии',
+      filterWithPhoto: 'С фото',
+      filterNoPhoto: 'Без фото',
+      filterActive: 'Активные',
+      status: 'Статус',
+      tabGeneral: 'Общие сведения',
+      previousPhoto: 'Предыдущее фото',
+      noPhoto: 'Нет фото',
+      barcode: 'Штрихкод',
+      barcodeNotFound: 'Товара с таким штрихкодом нет.',
+      openItem: 'Открыть товар',
+      card: 'Карточка товара',
+      price: 'Цена',
+      nextPhoto: 'Следующее фото',
+      title: 'Товары',
+      search: 'Поиск товаров',
+      searchPlaceholder: 'Штрихкод, код, название, размер…',
+      totalCount: 'Товаров: {count}',
+      loading: 'Загрузка…',
+      empty: 'Товары не найдены.',
+      errorLoading: 'Не удалось загрузить товары.',
+      errorSaving: 'Не удалось сохранить фото.',
+      photo: 'Фото',
+      code: 'Код',
+      name: 'Название',
+      name2: 'Второе название',
+      group: 'Группа',
+      specode: 'Спецкод',
+      specode2: 'Спецкод 2',
+      specode3: 'Спецкод 3',
+      specode4: 'Спецкод 4',
+      specode5: 'Спецкод 5',
+      stock: 'Остаток',
+      totalStock: 'Общий остаток',
+      stocks: 'Остатки',
+      photos: 'Фото',
+      actions: 'Действия',
+      inactive: 'Неактивен',
+      noPhotos: 'Фото пока нет.',
+      addPhoto: 'Добавить фото',
+      replace: 'Заменить',
+      delete: 'Удалить',
+      confirmDelete: 'Удалить это фото?',
+      makeMain: 'Сделать главным',
+      main: 'Главное',
+      type: 'Тип фото',
+      enlarge: 'Увеличить фото',
+      outputSize: 'Размер сохранения: {side} × {side} px',
+      types: { NORMAL: 'Товар (белый фон)', ON_MODEL: 'На модели', DETAIL: 'Деталь' },
+    },
+    socialAccounts: {
+      filters: 'Фильтры',
+      sortLabel: 'Сортировка',
+      sortNameAsc: 'По имени (А→Я)',
+      sortNameDesc: 'По имени (Я→А)',
+      sortUsernameAsc: 'По имени пользователя (А→Я)',
+      sortNewest: 'Сначала новые',
+      sortOldest: 'Сначала старые',
+      addAccount: 'Добавить аккаунт',
+      totalCount: 'Аккаунтов: {count}',
+      title: 'Аккаунты соцсетей',
+      newAccount: 'Новый аккаунт',
+      editAccount: 'Редактировать аккаунт',
+      search: 'Поиск',
+      searchPlaceholder: 'Имя или имя пользователя',
+      platformFilter: 'Платформа',
+      platformAll: 'Все платформы',
+      statusFilter: 'Статус',
+      statusAll: 'Все',
+      statusActive: 'Активные',
+      statusInactive: 'Неактивные',
+      platformInstagram: 'Instagram',
+      platformTiktok: 'TikTok',
+      empty: 'Нет аккаунтов для показа.',
+      emptyHint: 'Измените фильтры или добавьте новый аккаунт.',
+      loading: 'Загрузка…',
+      errorLoading: 'Не удалось загрузить аккаунты.',
+      pagePrev: 'Назад',
+      pageNext: 'Далее',
+      pageInfo: '{page} / {pages}',
+      activeBadge: 'Активен',
+      inactiveBadge: 'Неактивен',
+      responsible: 'Ответственный',
+      noResponsible: 'Ответственного нет',
+      platform: 'Платформа',
+      displayName: 'Отображаемое имя',
+      displayNameRequired: 'Укажите отображаемое имя.',
+      username: 'Имя пользователя',
+      usernameHint: 'Начальный @ удаляется автоматически. На одной платформе не повторяется.',
+      profileUrl: 'Ссылка на аккаунт',
+      profileUrlHint: 'Должна начинаться с https://.',
+      invalidUrl: 'Ссылка должна быть корректным адресом, начинающимся с https://.',
+      responsibleLabel: 'Ответственный сотрудник',
+      responsibleSearchPlaceholder: 'Поиск сотрудника',
+      save: 'Сохранить',
+      saving: 'Сохранение…',
+      deactivate: 'Деактивировать аккаунт',
+      deactivating: 'Деактивация…',
+      reactivate: 'Снова активировать',
+      reactivating: 'Активация…',
+      readOnlyHint: 'Аккаунт можно просматривать, но изменять его нельзя.',
+      saveError: 'Не удалось сохранить аккаунт.',
+      conflictError: 'Это имя пользователя уже зарегистрировано на этой платформе.',
+      deactivateError: 'Не удалось деактивировать аккаунт.',
+      reactivateError: 'Не удалось активировать аккаунт.',
+      notFound: 'Аккаунт не найден или у вас нет доступа к нему.',
+      searchNoResults: 'Нет результатов',
+      searchLoading: 'Поиск…',
+      searchError: 'Не удалось загрузить сотрудников.',
+      backToList: 'Назад к аккаунтам',
+      createTitle: 'Новый аккаунт соцсети',
+      editTitle: 'Редактировать аккаунт',
     },
     employees: {
       title: 'Сотрудники',
@@ -3143,6 +3687,7 @@ export const translations: Record<Locale, TranslationShape> = {
       selfSelectHint: 'Собственную учётную запись нельзя изменить массовым действием.',
     },
     settings: {
+      tabGeneral: 'Общие',
       profilePhoto: 'Фото профиля',
       changePhoto: 'Изменить фото',
       cropPhoto: 'Обрезать фото',
@@ -3221,6 +3766,7 @@ export const translations: Record<Locale, TranslationShape> = {
         people: 'Сотрудники и зарплаты',
         kpi: 'KPI',
         store: 'Магазин',
+        items: 'Товары',
         social: 'Соцсети',
         system: 'Система',
       },
@@ -3234,6 +3780,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_posts: 'Публикации соцсетей',
         social_dashboard: 'Панель соцсетей',
         audit_logs: 'История записей',
+        item_images: 'Фото товаров',
       },
       info: {
         employees: 'Видит карточки и список сотрудников. Создание: добавляет сотрудников. Изменение: меняет имя, должность и магазин. Удаление: деактивирует сотрудника. Полный доступ выдаётся флажком «Административный доступ».',
@@ -3245,6 +3792,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_posts: 'Видит публикации и их результаты и изменяет их. Добавлять и удалять публикации здесь нельзя.',
         social_dashboard: 'Видит панель аккаунтов (сводку подписчиков и измерений). Только чтение.',
         audit_logs: 'Видит историю: кто, что и когда менял. Только чтение; изменить нельзя.',
+        item_images: 'Добавляет, заменяет и удаляет фото товаров и выбирает главное. Товары, фото и остатки видят все.',
       },
     },
     employeeForm: {
@@ -3497,6 +4045,12 @@ export const translations: Record<Locale, TranslationShape> = {
           visitDate: 'День',
           visitorCount: 'Сколько человек вошло',
         },
+        item_images: {
+          itemRef: 'Карточка товара',
+          fileId: 'Файл',
+          type: 'Тип фото',
+          isMain: 'Главное фото',
+        },
         employee_salaries: {
           employeeId: 'Сотрудник',
           effectiveMonth: 'Действует с',
@@ -3656,8 +4210,6 @@ export const translations: Record<Locale, TranslationShape> = {
     leaderboard: {
       title: 'Рейтинг',
       period: 'Период',
-      templateFilter: 'Фильтр по шаблону',
-      allTemplates: 'Все',
       store: 'Магазин',
       allStores: 'Все магазины',
       loading: 'Загрузка…',
@@ -3925,6 +4477,11 @@ export const translations: Record<Locale, TranslationShape> = {
       },
     },
     storeDashboard: {
+      exportButton: 'Скачать Excel',
+      exportTitle: 'Скачать файл Excel',
+      exportPasswordMessage: 'Введите свой пароль, чтобы скачать значения этого KPI в Excel.',
+      exportConfirm: 'Скачать',
+      exportError: 'Не удалось скачать файл Excel.',
       title: 'Дашборд магазинов',
       year: 'Год',
       yearOption: '{year} к {previous}',
@@ -4095,6 +4652,8 @@ export const translations: Record<Locale, TranslationShape> = {
       clearSelection: 'Saýlawy aýyr',
       selectAll: 'Sanawdakylaryň hemmesini saýla',
       selectItem: '{name} saýla',
+      loading: 'Ýüklenýär…',
+      retry: 'Gaýtadan synanyş',
     },
     login: {
       brand: 'Retail KPI Platform',
@@ -4123,10 +4682,136 @@ export const translations: Record<Locale, TranslationShape> = {
       navMyKpi: 'Meniň KPI-larym',
       navKpiPlans: 'KPI meýilnamalary',
       navVisitorCounts: 'Gelýänleriň sany',
+      navSocialAccounts: 'Sosial media',
+      navItems: 'Harytlar',
       navStoreDashboard: 'Dükan paneli',
       navKpiTemplates: 'KPI şablonlary',
       navSessions: 'Meniň sessiýalarym',
       navSettings: 'Sazlamalar',
+    },
+    items: {
+      filters: 'Süzgüçler',
+      sortLabel: 'Tertip',
+      sortNameAsc: 'Ady (A–Z)',
+      sortNameDesc: 'Ady (Z–A)',
+      sortCode: 'Kody boýunça',
+      sortStockDesc: 'Galyndy: köpden aza',
+      sortStockAsc: 'Galyndy: azdan köpe',
+      sortNewest: 'Iň täzeler',
+      filterAll: 'Ählisi',
+      filterInStock: 'Ammarda bar',
+      filterNoStock: 'Ammarda ýok',
+      filterWithPhoto: 'Suratly',
+      filterNoPhoto: 'Suratsyz',
+      filterActive: 'Işjeň',
+      status: 'Ýagdaýy',
+      tabGeneral: 'Umumy maglumat',
+      previousPhoto: 'Öňki surat',
+      noPhoto: 'Surat ýok',
+      barcode: 'Ştrih kod',
+      barcodeNotFound: 'Bu ştrih kodly haryt ýok.',
+      openItem: 'Harydy aç',
+      card: 'Haryt kartoçkasy',
+      price: 'Bahasy',
+      nextPhoto: 'Indiki surat',
+      title: 'Harytlar',
+      search: 'Haryt gözle',
+      searchPlaceholder: 'Ştrih kod, kod, ady, ölçegi…',
+      totalCount: '{count} haryt',
+      loading: 'Ýüklenýär…',
+      empty: 'Haryt tapylmady.',
+      errorLoading: 'Harytlary ýükläp bolmady.',
+      errorSaving: 'Suraty ýazdyryp bolmady.',
+      photo: 'Surat',
+      code: 'Kod',
+      name: 'Ady',
+      name2: 'Ikinji ady',
+      group: 'Topar',
+      specode: 'Ýörite kod',
+      specode2: 'Ýörite kod 2',
+      specode3: 'Ýörite kod 3',
+      specode4: 'Ýörite kod 4',
+      specode5: 'Ýörite kod 5',
+      stock: 'Galyndy',
+      totalStock: 'Jemi galyndy',
+      stocks: 'Galyndylar',
+      photos: 'Suratlar',
+      actions: 'Amallar',
+      inactive: 'Işjeň däl',
+      noPhotos: 'Entek surat ýok.',
+      addPhoto: 'Surat goş',
+      replace: 'Çalyş',
+      delete: 'Poz',
+      confirmDelete: 'Bu surat pozulsynmy?',
+      makeMain: 'Esasy et',
+      main: 'Esasy',
+      type: 'Surat görnüşi',
+      enlarge: 'Suraty ulalt',
+      outputSize: 'Saklanjak ölçegi: {side} × {side} px',
+      types: { NORMAL: 'Haryt (ak fon)', ON_MODEL: 'Modeliň egninde', DETAIL: 'Jikme-jik' },
+    },
+    socialAccounts: {
+      filters: 'Süzgüçler',
+      sortLabel: 'Tertip',
+      sortNameAsc: 'Ada görä (A→Z)',
+      sortNameDesc: 'Ada görä (Z→A)',
+      sortUsernameAsc: 'Ulanyjy adyna görä (A→Z)',
+      sortNewest: 'Iň täze',
+      sortOldest: 'Iň köne',
+      addAccount: 'Hasap goş',
+      totalCount: '{count} hasap',
+      title: 'Sosial media hasaplary',
+      newAccount: 'Täze hasap',
+      editAccount: 'Hasaby üýtget',
+      search: 'Gözle',
+      searchPlaceholder: 'Ady ýa-da ulanyjy ady',
+      platformFilter: 'Platforma',
+      platformAll: 'Ähli platformalar',
+      statusFilter: 'Ýagdaýy',
+      statusAll: 'Hemmesi',
+      statusActive: 'Işjeň',
+      statusInactive: 'Işjeň däl',
+      platformInstagram: 'Instagram',
+      platformTiktok: 'TikTok',
+      empty: 'Görkezmeli hasap ýok.',
+      emptyHint: 'Süzgüçleri üýtgediň ýa-da täze hasap goşuň.',
+      loading: 'Ýüklenýär…',
+      errorLoading: 'Hasaplary ýükläp bolmady.',
+      pagePrev: 'Öňki',
+      pageNext: 'Indiki',
+      pageInfo: '{page} / {pages}',
+      activeBadge: 'Işjeň',
+      inactiveBadge: 'Işjeň däl',
+      responsible: 'Jogapkär',
+      noResponsible: 'Jogapkär ýok',
+      platform: 'Platforma',
+      displayName: 'Görkezilýän ady',
+      displayNameRequired: 'Görkezilýän ady hökmany.',
+      username: 'Ulanyjy ady',
+      usernameHint: 'Baş @ awtomatiki aýrylýar. Şol platformada gaýtalanyp bilmez.',
+      profileUrl: 'Hasap baglanyşygy',
+      profileUrlHint: 'https:// bilen başlamaly.',
+      invalidUrl: 'Baglanyşyk https:// bilen başlaýan dogry salgy bolmaly.',
+      responsibleLabel: 'Jogapkär işgär',
+      responsibleSearchPlaceholder: 'Işgär gözle',
+      save: 'Ýatda sakla',
+      saving: 'Saklanýar…',
+      deactivate: 'Hasaby işjeň däl et',
+      deactivating: 'Işjeň däl edilýär…',
+      reactivate: 'Hasaby täzeden işjeň et',
+      reactivating: 'Işjeň edilýär…',
+      readOnlyHint: 'Bu hasaby görüp bilersiňiz, emma üýtgetmäge rugsadyňyz ýok.',
+      saveError: 'Hasaby ýatda saklap bolmady.',
+      conflictError: 'Bu platformada bu ulanyjy ady eýýäm hasaba alnan.',
+      deactivateError: 'Hasaby işjeň däl edip bolmady.',
+      reactivateError: 'Hasaby işjeň edip bolmady.',
+      notFound: 'Hasap tapylmady ýa-da görmäge rugsadyňyz ýok.',
+      searchNoResults: 'Netije ýok',
+      searchLoading: 'Gözlenýär…',
+      searchError: 'Işgärleri ýükläp bolmady.',
+      backToList: 'Hasaplara dön',
+      createTitle: 'Täze sosial media hasaby',
+      editTitle: 'Hasaby üýtget',
     },
     employees: {
       title: 'Işgärler',
@@ -4174,6 +4859,7 @@ export const translations: Record<Locale, TranslationShape> = {
       selfSelectHint: 'Öz hasabyňyzy köpçülikleýin amal bilen üýtgedip bilmersiňiz.',
     },
     settings: {
+      tabGeneral: 'Umumy',
       profilePhoto: 'Profil suraty',
       changePhoto: 'Suraty üýtget',
       cropPhoto: 'Suraty kes',
@@ -4251,6 +4937,7 @@ export const translations: Record<Locale, TranslationShape> = {
         people: 'Işgärler we aýlyklar',
         kpi: 'KPI',
         store: 'Dükan',
+        items: 'Harytlar',
         social: 'Sosial media',
         system: 'Ulgam',
       },
@@ -4264,6 +4951,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_posts: 'Sosial media paýlaşyklary',
         social_dashboard: 'Sosial media paneli',
         audit_logs: 'Ýazgy taryhy',
+        item_images: 'Haryt suratlary',
       },
       info: {
         employees: 'Işgär kartlaryny we sanawy görýär. Döretmek: täze işgär goşýar. Üýtgetmek: adyny, wezipesini we dükanyny üýtgedýär. Pozmak: işgäri passiwleşdirýär. Doly rugsat "Administrator rugsaty" gutusy bilen berilýär.',
@@ -4275,6 +4963,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_posts: 'Paýlaşyklary we olaryň netijelerini görýär we üýtgedýär. Bu ýerde paýlaşyk goşup ýa-da pozup bolmaýar.',
         social_dashboard: 'Hasap panelini (yzarlaýjylaryň we ölçegleriň jemini) görýär. Diňe okamak üçin.',
         audit_logs: 'Kimiň näme we haçan üýtgedenini görkezýän taryhy görýär. Diňe okamak üçin; üýtgedip bolmaýar.',
+        item_images: 'Haryt suratlaryny goşýar, çalyşýar, pozýar we esasy suraty saýlaýar. Harytlary, suratlary we galyndyny hemme kişi görýär.',
       },
     },
     employeeForm: {
@@ -4530,6 +5219,12 @@ export const translations: Record<Locale, TranslationShape> = {
           visitDate: 'Gün',
           visitorCount: 'Giren adam sany',
         },
+        item_images: {
+          itemRef: 'Haryt kartoçkasy',
+          fileId: 'Faýl',
+          type: 'Surat görnüşi',
+          isMain: 'Esasy surat',
+        },
         employee_salaries: {
           employeeId: 'Işgär',
           effectiveMonth: 'Güýje girýän aýy',
@@ -4690,8 +5385,6 @@ export const translations: Record<Locale, TranslationShape> = {
     leaderboard: {
       title: 'Reýting tablisasy',
       period: 'Döwür',
-      templateFilter: 'Şablon boýunça süzgüç',
-      allTemplates: 'Hemmesi',
       store: 'Dükan',
       allStores: 'Ähli dükanlar',
       loading: 'Ýüklenýär…',
@@ -4959,6 +5652,11 @@ export const translations: Record<Locale, TranslationShape> = {
       },
     },
     storeDashboard: {
+      exportButton: 'Excel ýükle',
+      exportTitle: 'Excel faýlyny ýükle',
+      exportPasswordMessage: 'Bu KPI-iň maglumatlaryny Excel görnüşinde ýüklemek üçin öz parolyňyzy giriziň.',
+      exportConfirm: 'Ýükle',
+      exportError: 'Excel faýlyny ýükläp bolmady.',
       title: 'Dükan paneli',
       year: 'Ýyl',
       yearOption: '{year} · {previous} bilen',

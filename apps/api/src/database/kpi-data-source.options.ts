@@ -11,6 +11,10 @@ import { EmployeeEntity } from '../employees/entities/employee.entity.js';
 import { ErpEmployeeEntity } from '../erp-employees/entities/erp-employee.entity.js';
 import { FileEntity } from '../files/entities/file.entity.js';
 import { ItemGroupEntity } from '../item-groups/entities/item-group.entity.js';
+import { ItemImageEntity } from '../items/entities/item-image.entity.js';
+import { ItemBarcodeEntity } from '../items/entities/item-barcode.entity.js';
+import { ItemWarehouseStockEntity } from '../items/entities/item-warehouse-stock.entity.js';
+import { ItemEntity } from '../items/entities/item.entity.js';
 import { KpiAssignmentItemEntity } from '../kpi-assignments/entities/kpi-assignment-item.entity.js';
 import { KpiAssignmentEntity } from '../kpi-assignments/entities/kpi-assignment.entity.js';
 import { KpiDefinitionEntity } from '../kpi-definitions/entities/kpi-definition.entity.js';
@@ -43,6 +47,10 @@ export function getKpiDataSourceOptions(): DataSourceOptions {
       ErpEmployeeEntity,
       StoreEntity,
       ItemGroupEntity,
+      ItemEntity,
+      ItemBarcodeEntity,
+      ItemWarehouseStockEntity,
+      ItemImageEntity,
       KpiDefinitionEntity,
       KpiTemplateEntity,
       KpiTemplateItemEntity,

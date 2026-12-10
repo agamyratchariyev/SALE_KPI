@@ -39,6 +39,7 @@ n8n/
 ## SQL ve veri erişimi
 
 - n8n yalnız **KPI_DB** üzerinde okur/yazar; **TIGERDB salt okunurdur** (AGENTS.md). Tiger'a yazan hiçbir workflow veya SQL eklenmez.
+- **İstisna (ADR-080):** `Tiger Data Guard` Tiger'ı `MSSQL Lorem` credential'ıyla doğrudan, yalnız SELECT ile okur. Başka bir workflow Tiger'a bağlanacaksa ayrı onay ve ADR gerekir.
 - Tiger'dan KPI hesabı yapılmaz; hesap API worker'ında yapılır ve KPI_DB'ye yazılır. n8n yalnız KPI_DB'deki hazır sonuçları okur (ADR-063 — `kpi-mail-send` salt okunur). Dashboard isteklerinde ağır Tiger hesabı yoktur.
 - Her SQL **parametreli** yazılır. Kullanıcı girdisi veya n8n ifadesi SQL metnine birleştirilmez (`@param` kullanılır).
 - Tiger tablo adları yalnız `docs/TIGER_DATA.md`'de belgelenmiş olanlardır; belgede olmayan tablo/alan eklenmeden önce belge güncellenir.

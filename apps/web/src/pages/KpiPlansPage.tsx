@@ -40,6 +40,7 @@ import { useTranslation, type Translate, type TranslationKey } from '../i18n/loc
 import type { Locale } from '../i18n/translations';
 import { ApiError } from '../lib/api-client';
 import { saveFile } from '../lib/save-file';
+import { useRowLink } from '../lib/row-link';
 import type {
   EmployeeResponse,
   KpiPeriod,
@@ -701,6 +702,7 @@ function PeriodPanel({
 }
 
 export function KpiPlansPage() {
+  const openRow = useRowLink();
   const canCreate = useCan('kpi', 'create');
   const canDelete = useCan('kpi', 'delete');
   const { t, locale } = useTranslation();
@@ -1211,8 +1213,8 @@ export function KpiPlansPage() {
                     <th className="py-2 pr-3 text-right font-medium">
                       {t('kpiPlans.salaryPayable')}
                     </th>
-                    <th className="py-2 pr-4 text-right font-medium">
-                      {t('kpiPlans.columnActions')}
+                    <th className="py-2 pr-4">
+                      <span className="sr-only">{t('kpiPlans.columnActions')}</span>
                     </th>
                   </tr>
                 </thead>
@@ -1220,7 +1222,8 @@ export function KpiPlansPage() {
                   {plans.map((plan) => (
                     <tr
                       key={plan.id}
-                      className="border-b border-slate-100 transition last:border-0 hover:bg-slate-50 dark:border-slate-800/70 dark:hover:bg-slate-900"
+                      onClick={openRow(`/kpi-plans/${plan.id}`)}
+                      className="cursor-pointer border-b border-slate-100 transition last:border-0 hover:bg-slate-50 dark:border-slate-800/70 dark:hover:bg-slate-900"
                     >
                       <td className="py-1.5 pl-2 pr-3">
                         <div className="flex items-center gap-1.5">
@@ -1276,15 +1279,6 @@ export function KpiPlansPage() {
                       </td>
                       <td className="py-2.5 pr-4 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Link
-                            to={`/kpi-plans/${plan.id}`}
-                            aria-label={t('kpiPlans.openPlan', {
-                              name: employeeName(plan.employee),
-                            })}
-                            className="inline-flex h-8 items-center rounded-lg px-2 text-sm font-medium text-emerald-600 transition hover:bg-emerald-400/10 dark:text-emerald-400"
-                          >
-                            {t('kpiPlans.openPlanShort')}
-                          </Link>
                           {isOpenPeriod && canDelete ? (
                             <DeletePlanButton
                               name={employeeName(plan.employee)}

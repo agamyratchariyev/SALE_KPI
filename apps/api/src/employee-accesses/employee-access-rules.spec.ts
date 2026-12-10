@@ -83,3 +83,7 @@ void test('hasPermission is false for modules without a row', () => {
   assert.equal(hasPermission(permissions, 'audit_logs', 'delete'), false);
   assert.equal(hasPermission(permissions, 'employees', 'read'), false);
 });
+
+void test('item photos are a single right that covers every change', () => {
+  assert.deepEqual(EMPLOYEE_ACCESS_MODULE_ACTIONS.item_images, ['read', 'update']);
+});

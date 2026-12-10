@@ -21,6 +21,7 @@ import { formatDate, formatNumber } from '../i18n/formatters';
 import { useTranslation, type Translate } from '../i18n/locale-store';
 import { ApiError } from '../lib/api-client';
 import { useCan } from '../lib/permissions';
+import { onRowClick } from '../lib/row-link';
 import type { StoreVisitorCount } from '../types/api';
 import { confirmAction } from '../store/confirm-store';
 
@@ -793,8 +794,8 @@ export function VisitorCountsPage() {
                     <th className="py-2.5 pr-3 text-right font-medium">
                       {t('visitorCounts.columnCount')}
                     </th>
-                    <th className="py-2.5 pr-4 text-right font-medium">
-                      {t('visitorCounts.columnActions')}
+                    <th className="py-2.5 pr-4">
+                      <span className="sr-only">{t('visitorCounts.columnActions')}</span>
                     </th>
                   </tr>
                 </thead>
@@ -805,10 +806,28 @@ export function VisitorCountsPage() {
                     return (
                       <tr
                         key={entry.id}
-                        className="border-b border-slate-100 transition last:border-0 hover:bg-slate-50 dark:border-slate-800/70 dark:hover:bg-slate-900"
+                        onClick={canEnter ? onRowClick(() => setEditing(entry)) : undefined}
+                        className={`border-b border-slate-100 transition last:border-0 hover:bg-slate-50 dark:border-slate-800/70 dark:hover:bg-slate-900 ${
+                          canEnter ? 'cursor-pointer' : ''
+                        }`}
                       >
                         <td className="py-2 pl-4 pr-3 text-sm font-medium text-slate-900 dark:text-slate-100">
-                          {dateText}
+                          {canEnter ? (
+                            // The keyboard's way into the row.
+                            <button
+                              type="button"
+                              onClick={() => setEditing(entry)}
+                              aria-label={t('visitorCounts.editFor', {
+                                store: storeText(entry),
+                                date: dateText,
+                              })}
+                              className="min-h-9 font-medium"
+                            >
+                              {dateText}
+                            </button>
+                          ) : (
+                            dateText
+                          )}
                         </td>
                         <td className="py-2 pr-3 text-sm text-slate-600 dark:text-slate-300">
                           {storeText(entry)}
@@ -818,36 +837,23 @@ export function VisitorCountsPage() {
                         </td>
                         <td className="py-2 pr-4 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            {canEnter ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditing(entry)}
-                                  aria-label={t('visitorCounts.editFor', {
-                                    store: storeText(entry),
-                                    date: dateText,
-                                  })}
-                                  className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-emerald-600 transition hover:bg-emerald-400/10 dark:text-emerald-400"
-                                >
-                                  {t('visitorCounts.edit')}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void remove(entry)}
-                                  disabled={deleteMutation.isPending}
-                                  aria-label={t('visitorCounts.deleteFor', {
-                                    store: storeText(entry),
-                                    date: dateText,
-                                  })}
-                                  title={t('visitorCounts.deleteFor', {
-                                    store: storeText(entry),
-                                    date: dateText,
-                                  })}
-                                  className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-500/10 hover:text-red-600 disabled:opacity-40 dark:hover:text-red-400"
-                                >
-                                  <TrashIcon />
-                                </button>
-                              </>
+                            {canEnter && canDelete ? (
+                              <button
+                                type="button"
+                                onClick={() => void remove(entry)}
+                                disabled={deleteMutation.isPending}
+                                aria-label={t('visitorCounts.deleteFor', {
+                                  store: storeText(entry),
+                                  date: dateText,
+                                })}
+                                title={t('visitorCounts.deleteFor', {
+                                  store: storeText(entry),
+                                  date: dateText,
+                                })}
+                                className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-500/10 hover:text-red-600 disabled:opacity-40 dark:hover:text-red-400"
+                              >
+                                <TrashIcon />
+                              </button>
                             ) : null}
                             <RecordInfoButton
                               tableName="store_visitor_counts"

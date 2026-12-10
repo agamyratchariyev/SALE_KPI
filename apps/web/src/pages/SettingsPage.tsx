@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { changePassword } from '../api/auth';
 import { updateOwnProfile } from '../api/employees';
@@ -10,6 +11,7 @@ import { Modal } from '../components/Modal';
 import { PasswordInput } from '../components/PasswordInput';
 import { EmployeeCardModal } from '../components/EmployeeCardModal';
 import { ProfileAvatar } from '../components/ProfileAvatar';
+import { SessionsPanel } from './SessionsPage';
 import { Spinner } from '../components/Spinner';
 import { localizeApiError } from '../i18n/api-errors';
 import { useTranslation, type TranslationKey } from '../i18n/locale-store';
@@ -30,6 +32,8 @@ export function SettingsPage() {
   const preference = useThemeStore((state) => state.preference);
   const setPreference = useThemeStore((state) => state.setPreference);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') === 'sessions' ? 'sessions' : 'general';
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -101,6 +105,32 @@ export function SettingsPage() {
         { label: t('appShell.navSettings') },
       ]}
     >
+      {/* Tabs: general settings and the signed-in device sessions (formerly a menu entry) */}
+      <div
+        role="tablist"
+        className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0 dark:border-slate-800"
+      >
+        {(['general', 'sessions'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            onClick={() => setSearchParams(tab === 'general' ? {} : { tab })}
+            className={`-mb-px min-h-[44px] flex-shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition ${
+              activeTab === tab
+                ? 'border-emerald-400 text-emerald-600 dark:text-emerald-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            {tab === 'general' ? t('settings.tabGeneral') : t('appShell.navSessions')}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'sessions' ? (
+        <SessionsPanel />
+      ) : (
       <div className="flex flex-col gap-6">
         {/* Profile Section */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -320,6 +350,7 @@ export function SettingsPage() {
           {t('settings.version', { version: __APP_VERSION__ })}
         </p>
       </div>
+      )}
 
       <EmployeeCardModal
         employeeId={cardOpen && employee ? employee.id : null}

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
 import { listDevices, logoutAll, revokeDevice, type DeviceSessionResponse } from '../api/auth';
-import { AppShell } from '../components/AppShell';
 import { Spinner } from '../components/Spinner';
 import { localizeApiError } from '../i18n/api-errors';
 import { formatDateTime } from '../i18n/formatters';
@@ -11,7 +10,7 @@ import { getDeviceId } from '../lib/device-id';
 import { useAuthStore } from '../store/auth-store';
 import { confirmAction } from '../store/confirm-store';
 
-export function SessionsPage() {
+export function SessionsPanel() {
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -58,13 +57,7 @@ export function SessionsPage() {
       : null;
 
   return (
-    <AppShell
-      title={t('sessions.title')}
-      breadcrumbs={[
-        { label: t('common.home'), to: '/leaderboard' },
-        { label: t('sessions.title') },
-      ]}
-    >
+    <section className="flex flex-col gap-4 pb-8">
       {devicesQuery.isLoading ? (
         <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
           {t('sessions.loading')}
@@ -187,6 +180,6 @@ export function SessionsPage() {
           </button>
         </div>
       ) : null}
-    </AppShell>
+    </section>
   );
 }

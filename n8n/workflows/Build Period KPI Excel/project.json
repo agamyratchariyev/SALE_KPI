@@ -1,0 +1,109 @@
+{
+  "name": "Build Period KPI Excel",
+  "nodes": [
+    {
+      "id": "6ee48677-63f8-40c2-8e52-7932b689232e",
+      "name": "Proje Notu",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {
+        "content": "## Proje Notu — Build Period KPI Excel\nDönemin KPI sonuçlarını KPI_DB'den SALT OKUNUR okur ve exceljs ile Excel üretir: Özet (puan), Ayrıntı (KPI satırları) ve Bilgi sayfaları; başarı/puan hücreleri yeşil, sarı ya da kırmızı boyanır.\nTetikleyici: her gün 23:30 (Aşkabat) — geçici; asıl zaman sahibin kararı.\nTASLAK: akış 'Excel Hazırla'da biter. Mail/Drive düğümü henüz YOK (kullanıcı onayıyla eklenecek). Maaş sütunları varsayılan KAPALI.\nHata olursa: Settings → Error Workflow = Error Notifier.",
+        "color": 4,
+        "width": 720,
+        "height": 170
+      }
+    },
+    {
+      "id": "da412dc2-31fe-4f47-bc49-23697e013a76",
+      "name": "Zamanlayıcı (Her Gün 23:30)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 23,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f6fe7c30-64f1-410f-ad28-9538208f8b57",
+      "name": "KPI_DB Sorgusu",
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "/*\n  Build Period KPI Excel: n8n \"KPI_DB Sorgusu\" düğümünün sorgusu. Send Employee KPI Results ile aynı sorgu (ADR-063).\n\n  Yalnız okur. Tek satır, tek sütun döner: [payload] = dönemin bütün planları JSON olarak.\n  Puanlar hesaplanmaz; zamanlanmış hesaplamanın kpi_assignments / kpi_results'a yazdığı\n  değerler okunur (ADR-041, ADR-047). Maaş tutarlarını Code düğümü hesaplar (build-mails.js).\n\n  FOR JSON bir alt sorguda olduğu için sonuç bölünmeden tek nvarchar(max) değer olarak gelir.\n  Dönemde plan yoksa [payload] NULL olur ve hiç mail gönderilmez.\n*/\nSET NOCOUNT ON;\n\n-- Hangi ay: NULL = sıralama tablosuyla aynı seçim (içinde bulunulan ay, onun planı yoksa\n-- planı olan en yeni ay). Belirli bir ayı denemek için ör. '2026-09-01' yazın.\nDECLARE @month date = NULL;\n\n-- Bugün, iş saat diliminde (Aşkabat, UTC+5; dbo.erp_employees ile aynı ad).\nDECLARE @today date = CAST(SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'West Asia Standard Time' AS date);\n\n-- dbo.stores bütün firmaları döndürür; rapor view'larının kurulduğu firma (FIRM_NR) kullanılır.\nDECLARE @firm_nr int = (SELECT TOP (1) [firm_nr] FROM [dbo].[kpi_report_settings]);\n\nDECLARE @period_id uniqueidentifier;\nDECLARE @month_start date;\n\nSELECT TOP (1)\n  @period_id = p.[id],\n  @month_start = DATEFROMPARTS(p.[year], p.[month], 1)\nFROM [dbo].[kpi_periods] p\nWHERE EXISTS (SELECT 1 FROM [dbo].[kpi_assignments] a WHERE a.[period_id] = p.[id])\n  AND (@month IS NULL OR (p.[year] = YEAR(@month) AND p.[month] = MONTH(@month)))\nORDER BY\n  CASE WHEN p.[year] = YEAR(@today) AND p.[month] = MONTH(@today) THEN 0 ELSE 1 END,\n  p.[year] DESC,\n  p.[month] DESC;\n\nSELECT (\n  SELECT\n    p.[id] AS [period.id],\n    p.[year] AS [period.year],\n    p.[month] AS [period.month],\n    p.[status] AS [period.status],\n    p.[closed_at] AT TIME ZONE 'UTC' AS [period.closedAt],\n    SYSUTCDATETIME() AT TIME ZONE 'UTC' AS [generatedAt],\n    JSON_QUERY((\n      SELECT\n        a.[id] AS [id],\n        a.[template_name] AS [templateName],\n        a.[total_score] AS [totalScore],\n        a.[scored_item_count] AS [scoredItemCount],\n        a.[score_calculated_at] AT TIME ZONE 'UTC' AS [scoreCalculatedAt],\n        e.[id] AS [employee.id],\n        e.[firstname] AS [employee.firstname],\n        e.[lastname] AS [employee.lastname],\n        e.[email] AS [employee.email],\n        e.[is_active] AS [employee.isActive],\n        e.[job_title] AS [employee.jobTitle],\n        CAST(st.[name] AS nvarchar(255)) AS [employee.storeName],\n        -- Ayın maaşı: geçerli olduğu ay dönemin ayından sonra olmayan en yeni maaş (ADR-048).\n        JSON_QUERY((\n          SELECT TOP (1)\n            CONVERT(char(7), s.[effective_month], 126) AS [effectiveMonth],\n            s.[amount] AS [amount],\n            s.[currency] AS [currency],\n            s.[fixed_percent] AS [fixedPercent],\n            s.[kpi_percent] AS [kpiPercent]\n          FROM [dbo].[employee_salaries] s\n          WHERE s.[employee_id] = e.[id]\n            AND s.[effective_month] <= @month_start\n          ORDER BY s.[effective_month] DESC\n          FOR JSON PATH, WITHOUT_ARRAY_WRAPPER\n        )) AS [salary],\n        JSON_QUERY((\n          SELECT\n            i.[sort_order] AS [sortOrder],\n            d.[code] AS [code],\n            d.[scope] AS [scope],\n            d.[unit] AS [unit],\n            JSON_QUERY(d.[name]) AS [name],\n            JSON_QUERY(i.[input_values]) AS [inputs],\n            JSON_QUERY((\n              SELECT s.[nr] AS [nr], CAST(s.[name] AS nvarchar(255)) AS [name]\n              FROM OPENJSON(i.[input_values], '$.storeIds') j\n              JOIN [dbo].[stores] s\n                ON s.[id] = TRY_CAST(j.[value] AS int)\n               AND s.[firm_nr] = @firm_nr\n              ORDER BY s.[nr]\n              FOR JSON PATH\n            )) AS [stores],\n            -- Hedef ve ağırlık hesaplama anında dondurulur; hesaplanmamış satırda planınki.\n            COALESCE(r.[weight], i.[weight]) AS [weight],\n            COALESCE(r.[target_value], i.[target_value]) AS [target],\n            r.[actual_value] AS [actual],\n            r.[source] AS [source],\n            r.[raw_achievement] AS [rawAchievement],\n            r.[capped_achievement] AS [cappedAchievement],\n            r.[weighted_score] AS [weightedScore],\n            r.[calculated_at] AT TIME ZONE 'UTC' AS [calculatedAt],\n            JSON_QUERY(r.[detail]) AS [detail]\n          FROM [dbo].[kpi_assignment_items] i\n          JOIN [dbo].[kpi_definitions] d ON d.[id] = i.[kpi_definition_id]\n          LEFT JOIN [dbo].[kpi_results] r ON r.[assignment_item_id] = i.[id]\n          WHERE i.[assignment_id] = a.[id]\n          ORDER BY i.[sort_order]\n          FOR JSON PATH, INCLUDE_NULL_VALUES\n        )) AS [items]\n      FROM [dbo].[kpi_assignments] a\n      JOIN [dbo].[employees] e ON e.[id] = a.[employee_id]\n      LEFT JOIN [dbo].[stores] st\n        ON st.[id] = e.[default_store_id]\n       AND st.[firm_nr] = @firm_nr\n      WHERE a.[period_id] = @period_id\n      ORDER BY e.[firstname], e.[lastname]\n      FOR JSON PATH, INCLUDE_NULL_VALUES\n    )) AS [plans]\n  FROM [dbo].[kpi_periods] p\n  WHERE p.[id] = @period_id\n  FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES\n) AS [payload];\n",
+        "options": {}
+      },
+      "credentials": {
+        "microsoftSql": {
+          "id": "VHDhB6zZ3U2LjEGH",
+          "name": "MSSQL KPI"
+        }
+      }
+    },
+    {
+      "id": "fa6615d8-8449-4cf6-8253-9a18f57898e5",
+      "name": "Excel Hazırla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "/*\n  Build Period KPI Excel — \"Excel Hazırla\" Code düğümünün kaynağı (Mode: Run Once for All Items).\n\n  Girdi : \"KPI_DB Sorgusu\" düğümünün tek satırı, { payload: '<JSON>' } (sql_scripts/period_kpi_query.sql).\n          Dönemde plan yoksa payload NULL'dur; çıktı boş döner ve akış durur.\n  Çıktı : TEK item.\n    json   = { fileName, period, planCount, summary: { green, yellow, red, notCalculated } }\n    binary = { data: <.xlsx> }\n  Dosya BURADA gönderilmez; mail / Drive düğümü kullanıcı onayıyla sonradan eklenir.\n\n  Sayfalar:\n    1. Özet   — plan başına bir satır (ad, görev, mağaza, şablon, puan); puan hücresi renkli.\n    2. Ayrıntı — her KPI satırı (hedef, gerçekleşen, başarı %, ağırlıklı puan); başarı hücresi renkli.\n    3. Bilgi  — dönem, üretim zamanı, renk kuralları.\n\n  Puanlar saklanmış sonuçlardır, yeniden hesaplanmaz (ADR-041). Başarı % 0–100 ölçeğindedir\n  (kpi-result-rules.ts: capped = min(max(raw,0),100)).\n  Maaş, kayıt izi ve şifre onayı olan API Excel'inde (ADR-059) vardır; burada varsayılan olarak YOKTUR.\n*/\nconst ExcelJS = require('exceljs');\n\n// ---- Ayarlar -----------------------------------------------------------------\nconst LANGUAGE = 'tr'; // 'tr' | 'en' | 'ru' | 'tk'  (KPI adları için)\nconst BRAND = 'Lorem';\n// TODO: BUSINESS DECISION REQUIRED — renk eşikleri sahip kararıyla kesinleşir; aşağıdakiler geçici varsayımdır.\nconst GREEN_FROM = 100; // başarı/puan >= bu → yeşil (hedef tutturuldu)\nconst RED_BELOW = 70;   // başarı/puan <  bu → kırmızı; arası sarı\n// TODO: BUSINESS DECISION REQUIRED — maaşlı dosyanın kime gideceği belli değil; varsayılan kapalı.\nconst INCLUDE_SALARY = false;\n\nconst FILL = {\n  green: 'FFD1FAE5',\n  yellow: 'FFFEF3C7',\n  red: 'FFFEE2E2',\n  head: 'FF1F2937',\n};\nconst MONTHS = {\n  tr: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],\n  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],\n  ru: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],\n  tk: ['Ýanwar', 'Fewral', 'Mart', 'Aprel', 'Maý', 'Iýun', 'Iýul', 'Awgust', 'Sentýabr', 'Oktýabr', 'Noýabr', 'Dekabr'],\n};\nconst TEXT = {\n  tr: {\n    summary: 'Özet', detail: 'Ayrıntı', info: 'Bilgi',\n    no: '#', name: 'Ad Soyad', jobTitle: 'Görev', store: 'Mağaza', template: 'Şablon', score: 'KPI puanı', scored: 'Puanlanan KPI',\n    kpi: 'KPI', unit: 'Birim', weight: 'Ağırlık %', target: 'Hedef', actual: 'Gerçekleşen', achievement: 'Başarı %', weighted: 'Ağırlıklı puan',\n    salary: 'Maaş', kpiShare: 'KPI payı', earned: 'Kazanılan',\n    period: 'Dönem', status: 'Durum', open: 'Açık', closed: 'Kapalı', generated: 'Üretim zamanı',\n    rules: 'Renk kuralı', green: 'Yeşil', yellow: 'Sarı', red: 'Kırmızı', none: 'Hesaplanmadı',\n    greenText: (g) => 'Başarı/puan ' + g + ' ve üstü', redText: (r) => 'Başarı/puan ' + r + ' altı', yellowText: 'Arası',\n    note: 'Puanlar saklanmış sonuçlardır; yeniden hesaplanmadı.',\n  },\n  en: {\n    summary: 'Summary', detail: 'Details', info: 'Info',\n    no: '#', name: 'Name', jobTitle: 'Job title', store: 'Store', template: 'Template', score: 'KPI score', scored: 'Scored KPIs',\n    kpi: 'KPI', unit: 'Unit', weight: 'Weight %', target: 'Target', actual: 'Actual', achievement: 'Achievement %', weighted: 'Weighted score',\n    salary: 'Salary', kpiShare: 'KPI share', earned: 'Earned',\n    period: 'Period', status: 'Status', open: 'Open', closed: 'Closed', generated: 'Generated at',\n    rules: 'Colour rule', green: 'Green', yellow: 'Yellow', red: 'Red', none: 'Not calculated',\n    greenText: (g) => 'Achievement/score ' + g + ' and above', redText: (r) => 'Achievement/score below ' + r, yellowText: 'In between',\n    note: 'Scores are the stored results; nothing was recalculated.',\n  },\n};\n// ru ve tk için başlıklar henüz çevrilmedi; İngilizce kullanılır (KPI adları yine seçilen dilde gelir).\nTEXT.ru = TEXT.en;\nTEXT.tk = TEXT.en;\nconst L = TEXT[LANGUAGE] || TEXT.en;\n\n// ---- Yardımcılar --------------------------------------------------------------\nconst num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));\nconst pad2 = (n) => String(n).padStart(2, '0');\n\nfunction band(value) {\n  if (value === null) return 'none';\n  if (value >= GREEN_FROM) return 'green';\n  if (value < RED_BELOW) return 'red';\n  return 'yellow';\n}\nfunction paint(cell, b) {\n  if (b === 'none') return;\n  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FILL[b] } };\n}\nfunction kpiName(item) {\n  const n = item.name;\n  if (n && typeof n === 'object') return n[LANGUAGE] || n.en || n.tr || item.code;\n  return item.code;\n}\nfunction styleHeader(ws) {\n  const head = ws.getRow(1);\n  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };\n  head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FILL.head } };\n  head.alignment = { vertical: 'middle', wrapText: true };\n  head.height = 28;\n  ws.views = [{ state: 'frozen', ySplit: 1 }];\n}\n\n// ---- Girdi --------------------------------------------------------------------\nconst first = $input.first();\nconst raw = first && first.json ? first.json.payload : null;\nif (!raw) return []; // dönemde plan yok\n\nconst data = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst plans = data.plans || [];\nif (plans.length === 0) return [];\n\nconst period = data.period;\nconst periodLabel = period.year + '-' + pad2(period.month);\nconst fileName = periodLabel + '_KPI.xlsx';\n\nconst wb = new ExcelJS.Workbook();\nwb.creator = BRAND;\n\n// ---- 1. Özet ------------------------------------------------------------------\nconst ws = wb.addWorksheet(L.summary);\nconst sumCols = [\n  { header: L.no, key: 'no', width: 5 },\n  { header: L.name, key: 'name', width: 28 },\n  { header: L.jobTitle, key: 'jobTitle', width: 22 },\n  { header: L.store, key: 'store', width: 22 },\n  { header: L.template, key: 'template', width: 24 },\n  { header: L.score, key: 'score', width: 12 },\n  { header: L.scored, key: 'scored', width: 14 },\n];\nif (INCLUDE_SALARY) {\n  sumCols.push(\n    { header: L.salary, key: 'salary', width: 14 },\n    { header: L.kpiShare, key: 'kpiShare', width: 14 },\n    { header: L.earned, key: 'earned', width: 14 },\n  );\n}\nws.columns = sumCols;\nstyleHeader(ws);\n\nconst counts = { green: 0, yellow: 0, red: 0, none: 0 };\nconst scoreCol = sumCols.findIndex((c) => c.key === 'score') + 1;\n\nplans.forEach((p, i) => {\n  const e = p.employee || {};\n  const score = num(p.totalScore);\n  const b = band(score);\n  counts[b] += 1;\n  const row = { no: i + 1, name: ((e.firstname || '') + ' ' + (e.lastname || '')).trim(), jobTitle: e.jobTitle || '', store: e.storeName || '', template: p.templateName || '', score, scored: num(p.scoredItemCount) };\n  if (INCLUDE_SALARY) {\n    const s = p.salary;\n    const amount = s ? num(s.amount) : null;\n    const kpiAmount = amount === null ? null : Math.round((amount - Math.round(amount * s.fixedPercent) / 100) * 100) / 100;\n    row.salary = amount;\n    row.kpiShare = kpiAmount;\n    row.earned = kpiAmount === null || score === null ? null : Math.round((kpiAmount * score)) / 100;\n  }\n  const r = ws.addRow(row);\n  paint(r.getCell(scoreCol), b);\n  r.getCell(scoreCol).numFmt = '0.00';\n});\nws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: sumCols.length } };\n\n// ---- 2. Ayrıntı ---------------------------------------------------------------\nconst wd = wb.addWorksheet(L.detail);\nconst detCols = [\n  { header: L.name, key: 'name', width: 28 },\n  { header: L.store, key: 'store', width: 22 },\n  { header: L.kpi, key: 'kpi', width: 36 },\n  { header: L.unit, key: 'unit', width: 10 },\n  { header: L.weight, key: 'weight', width: 11 },\n  { header: L.target, key: 'target', width: 14 },\n  { header: L.actual, key: 'actual', width: 14 },\n  { header: L.achievement, key: 'ach', width: 13 },\n  { header: L.weighted, key: 'weighted', width: 14 },\n];\nwd.columns = detCols;\nstyleHeader(wd);\nconst achCol = detCols.findIndex((c) => c.key === 'ach') + 1;\n\nfor (const p of plans) {\n  const e = p.employee || {};\n  const name = ((e.firstname || '') + ' ' + (e.lastname || '')).trim();\n  for (const it of p.items || []) {\n    const ach = num(it.cappedAchievement);\n    const r = wd.addRow({\n      name, store: e.storeName || '', kpi: kpiName(it), unit: it.unit || '', weight: num(it.weight),\n      target: num(it.target), actual: num(it.actual), ach, weighted: num(it.weightedScore),\n    });\n    paint(r.getCell(achCol), band(ach));\n    r.getCell(achCol).numFmt = '0.00';\n    r.getCell(achCol + 1).numFmt = '0.00';\n  }\n}\nwd.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: detCols.length } };\n\n// ---- 3. Bilgi -----------------------------------------------------------------\nconst wi = wb.addWorksheet(L.info);\nwi.getColumn(1).width = 22;\nwi.getColumn(2).width = 70;\nconst monthName = (MONTHS[LANGUAGE] || MONTHS.en)[period.month - 1];\nconst lines = [\n  [BRAND + ' — KPI', ''],\n  [L.period, monthName + ' ' + period.year],\n  [L.status, period.status === 'closed' ? L.closed : L.open],\n  [L.generated, data.generatedAt || ''],\n  [L.green, L.greenText(GREEN_FROM) + ' (' + counts.green + ')'],\n  [L.yellow, L.yellowText + ' (' + counts.yellow + ')'],\n  [L.red, L.redText(RED_BELOW) + ' (' + counts.red + ')'],\n  [L.none, String(counts.none)],\n  ['', L.note],\n];\nlines.forEach((l) => wi.addRow(l));\nwi.getRow(1).font = { bold: true, size: 14 };\nwi.eachRow((row) => { row.alignment = { wrapText: true, vertical: 'top' }; row.getCell(1).font = { bold: true }; });\n[[5, 'green'], [6, 'yellow'], [7, 'red']].forEach(([n, b]) => paint(wi.getRow(n).getCell(1), b));\n\nconst buffer = Buffer.from(await wb.xlsx.writeBuffer());\nconst binary = await this.helpers.prepareBinaryData(buffer, fileName, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');\n\nreturn [{\n  json: { fileName, period: periodLabel, planCount: plans.length, summary: { green: counts.green, yellow: counts.yellow, red: counts.red, notCalculated: counts.none } },\n  binary: { data: binary },\n}];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Zamanlayıcı (Her Gün 23:30)": {
+      "main": [
+        [
+          {
+            "node": "KPI_DB Sorgusu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KPI_DB Sorgusu": {
+      "main": [
+        [
+          {
+            "node": "Excel Hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "b35EZIgEVTMPp4xN",
+    "timezone": "Asia/Ashgabat"
+  },
+  "active": false
+}

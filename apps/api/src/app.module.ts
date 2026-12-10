@@ -14,6 +14,7 @@ import { ErpEmployeesModule } from './erp-employees/erp-employees.module.js';
 import { FilesModule } from './files/files.module.js';
 import { HealthModule } from './health/health.module.js';
 import { ItemGroupsModule } from './item-groups/item-groups.module.js';
+import { ItemsModule } from './items/items.module.js';
 import { KpiAssignmentsModule } from './kpi-assignments/kpi-assignments.module.js';
 import { KpiDefinitionsModule } from './kpi-definitions/kpi-definitions.module.js';
 import { KpiPeriodsModule } from './kpi-periods/kpi-periods.module.js';
@@ -22,6 +23,7 @@ import { KpiTemplatesModule } from './kpi-templates/kpi-templates.module.js';
 import { LeaderboardModule } from './leaderboard/leaderboard.module.js';
 import { StoreDashboardModule } from './store-dashboard/store-dashboard.module.js';
 import { StoreVisitorCountsModule } from './store-visitor-counts/store-visitor-counts.module.js';
+import { SocialAccountsModule } from './social-accounts/social-accounts.module.js';
 import { StoresModule } from './stores/stores.module.js';
 import { TigerModule } from './tiger/tiger.module.js';
 
@@ -40,6 +42,7 @@ import { TigerModule } from './tiger/tiger.module.js';
     ErpEmployeesModule,
     StoresModule,
     ItemGroupsModule,
+    ItemsModule,
     StoreVisitorCountsModule,
     KpiDefinitionsModule,
     KpiTemplatesModule,
@@ -48,6 +51,7 @@ import { TigerModule } from './tiger/tiger.module.js';
     KpiAssignmentsModule,
     LeaderboardModule,
     StoreDashboardModule,
+    SocialAccountsModule,
     AuditLogsModule,
   ],
 })

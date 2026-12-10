@@ -29,6 +29,7 @@ import {
   type Currency,
 } from '../components/StoreDashboardParts';
 import { formatDateRange, formatNumber, formatShortDate } from '../i18n/formatters';
+import { StoreKpiExportButton } from '../components/StoreKpiExportButton';
 import { useTranslation } from '../i18n/locale-store';
 import type {
   StoreDashboardWeek,
@@ -788,6 +789,16 @@ export function StoreDashboardWeekly() {
             {kpiNames(kpi, locale, t).number ? (
               <NumberChip number={kpiNames(kpi, locale, t).number ?? ''} />
             ) : null}
+            <div className="ml-auto flex-shrink-0">
+              <StoreKpiExportButton
+                request={{
+                  code: kpi.code,
+                  view: 'weekly',
+                  weeks: weekCount,
+                  currency: kpi.unit === 'money' ? currency : undefined,
+                }}
+              />
+            </div>
           </div>
 
           {/* Side by side only from `xl:`: at `lg:` the sidebar leaves the table too little room. */}

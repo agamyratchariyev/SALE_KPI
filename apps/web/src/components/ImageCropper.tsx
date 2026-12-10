@@ -8,6 +8,13 @@ interface ImageCropperProps {
   onCancel: () => void;
   onCropped: (blob: Blob) => void;
   pending?: boolean;
+  /** `circle` (default) is the avatar guide; `square` is for item photos. */
+  shape?: 'circle' | 'square';
+  /**
+   * Without it the result is 512×512. With it the result keeps the cropped pixels, up to
+   * `maxSide`, and the size that will be saved is shown under the picture.
+   */
+  output?: { maxSide: number; maxBytes: number };
 }
 
 const CONTAINER_SIZE = 280;
@@ -29,6 +36,8 @@ export function ImageCropper({
   onCancel,
   onCropped,
   pending = false,
+  shape = 'circle',
+  output,
 }: ImageCropperProps) {
   const { t } = useTranslation();
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -39,6 +48,11 @@ export function ImageCropper({
   const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState<Position>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [shortSide, setShortSide] = useState(0);
+  // Never enlarged: the result is as many pixels as the frame really covers.
+  const croppedSide = output
+    ? clamp(Math.round(shortSide / zoom), 1, output.maxSide)
+    : OUTPUT_SIZE;
 
   const displayScale = baseScale * zoom;
 
@@ -60,6 +74,7 @@ export function ImageCropper({
 
     const { naturalWidth, naturalHeight } = img;
     naturalSizeRef.current = { width: naturalWidth, height: naturalHeight };
+    setShortSide(Math.min(naturalWidth, naturalHeight));
 
     const cover = Math.max(CONTAINER_SIZE / naturalWidth, CONTAINER_SIZE / naturalHeight);
     setBaseScale(cover);
@@ -104,13 +119,18 @@ export function ImageCropper({
     const img = imageRef.current;
     if (!img) return;
 
+    const side = croppedSide;
     const canvas = document.createElement('canvas');
-    canvas.width = OUTPUT_SIZE;
-    canvas.height = OUTPUT_SIZE;
+    canvas.width = side;
+    canvas.height = side;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const ratio = OUTPUT_SIZE / CONTAINER_SIZE;
+    // JPEG has no transparency: without this a transparent PNG would turn black.
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, side, side);
+
+    const ratio = side / CONTAINER_SIZE;
     const displayedWidth = naturalSizeRef.current.width * displayScale;
     const displayedHeight = naturalSizeRef.current.height * displayScale;
 
@@ -122,13 +142,22 @@ export function ImageCropper({
       displayedHeight * ratio,
     );
 
-    canvas.toBlob(
-      (blob) => {
-        if (blob) onCropped(blob);
-      },
-      'image/jpeg',
-      0.92,
-    );
+    const encode = (quality: number) => {
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return;
+          // A very detailed picture is encoded again so it fits the upload limit.
+          if (output && blob.size > output.maxBytes && quality > 0.6) {
+            encode(quality - 0.1);
+            return;
+          }
+          onCropped(blob);
+        },
+        'image/jpeg',
+        quality,
+      );
+    };
+    encode(0.92);
   }
 
   return (
@@ -157,8 +186,10 @@ export function ImageCropper({
             transform: `translate(${position.x}px, ${position.y}px)`,
           }}
         />
-        {/* Circular crop guide overlay */}
-        <div className="pointer-events-none absolute inset-0 shadow-[0_0_0_9999px_rgba(15,23,42,0.35)] rounded-full" />
+        {/* Circular crop guide overlay; a square crop is the frame itself */}
+        {shape === 'circle' ? (
+          <div className="pointer-events-none absolute inset-0 shadow-[0_0_0_9999px_rgba(15,23,42,0.35)] rounded-full" />
+        ) : null}
       </div>
 
       <div className="flex items-center gap-3 px-2">
@@ -197,6 +228,12 @@ export function ImageCropper({
       <p className="text-center text-xs text-slate-500 dark:text-slate-400">
         {t('settings.cropHint')}
       </p>
+
+      {output && shortSide > 0 ? (
+        <p aria-live="polite" className="text-center text-xs text-slate-500 dark:text-slate-400">
+          {t('items.outputSize', { side: String(croppedSide) })}
+        </p>
+      ) : null}
 
       <div className="flex gap-2">
         <button

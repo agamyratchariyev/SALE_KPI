@@ -8,10 +8,11 @@ import { MODULE_ACTIONS } from '../lib/permissions';
 import type { EmployeeAccessModule, ModulePermission, PermissionAction } from '../types/api';
 
 /** Areas grouped by subject, in the order the screen shows them. */
-const GROUPS: { key: 'people' | 'kpi' | 'store' | 'social' | 'system'; modules: EmployeeAccessModule[] }[] = [
+const GROUPS: { key: 'people' | 'kpi' | 'store' | 'items' | 'social' | 'system'; modules: EmployeeAccessModule[] }[] = [
   { key: 'people', modules: ['employees', 'employee_salaries'] },
   { key: 'kpi', modules: ['kpi'] },
   { key: 'store', modules: ['store_dashboard', 'store_visitor_counts'] },
+  { key: 'items', modules: ['item_images'] },
   { key: 'social', modules: ['social_accounts', 'social_posts', 'social_dashboard'] },
   { key: 'system', modules: ['audit_logs'] },
 ];

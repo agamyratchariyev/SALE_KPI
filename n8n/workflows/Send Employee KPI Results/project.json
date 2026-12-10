@@ -38,9 +38,9 @@
     {
       "parameters": {
         "fromEmail": "buckup.timar@gmail.com",
-        "toEmail": "={{ $('Mailleri hazırla').item.json.to }}",
-        "subject": "={{ $('Mailleri hazırla').item.json.subject }}",
-        "html": "={{ $('Mailleri hazırla').item.json.html }}",
+        "toEmail": "={{ $('Mailleri Hazırla').item.json.to }}",
+        "subject": "={{ $('Mailleri Hazırla').item.json.subject }}",
+        "html": "={{ $('Mailleri Hazırla').item.json.html }}",
         "options": {}
       },
       "type": "n8n-nodes-base.emailSend",
@@ -77,8 +77,7 @@
         "rule": {
           "interval": [
             {
-              "triggerAtHour": 23,
-              "triggerAtMinute": 30
+              "triggerAtHour": 23
             }
           ]
         }
@@ -109,7 +108,7 @@
     },
     {
       "parameters": {
-        "content": "## Send Employee KPI Results\nAmaç: Her akşam her çalışana kendi KPI puanını, sıralamasını ve maaşından bu dönem alacağını e-posta ile gönderir.\n\n- Zamanlayıcı (Her Akşam): n8n'de 23:30 olarak ayarlı. Repo'daki eski 22:00 kuralıyla uyuşmuyor; hangisinin doğru olduğu kararı kullanıcıya ait.\n- KPI_DB Sorgusu: dönem planlarını yalnız okur.\n- Mailleri Hazırla: çalışan başına HTML mail üretir.\n- HTML Gövdesi: HTML'i mail gövdesine yerleştirir.\n- Mail Gönder (SMTP): SMTP credential'ı ile gönderir (gönderen: buckup.timar@gmail.com).\n\nHata durumunda Error Notifier çalışır.",
+        "content": "## Send Employee KPI Results\nAmaç: Her akşam her çalışana kendi KPI puanını, sıralamasını ve maaşından bu dönem alacağını e-posta ile gönderir.\n\n- Zamanlayıcı (Her Akşam): n8n'de her gün 23:00 (Asia/Ashgabat). docs/N8N.md'deki 22:00 ile uyuşmuyor; hangisinin doğru olduğu kararı kullanıcıya ait.\n- KPI_DB Sorgusu: dönem planlarını yalnız okur.\n- Mailleri Hazırla: çalışan başına HTML mail üretir.\n- HTML Gövdesi: HTML'i mail gövdesine yerleştirir.\n- Mail Gönder (SMTP): SMTP credential'ı ile gönderir (gönderen: buckup.timar@gmail.com). Alıcı, konu ve gövde 'Mailleri Hazırla' düğümünden okunur; ad büyük/küçük harfe duyarlıdır.\n\nHata durumunda Error Notifier çalışır.",
         "height": 300,
         "width": 460
       },

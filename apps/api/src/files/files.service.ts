@@ -36,9 +36,15 @@ export class FilesService {
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
 
-  async create(upload: Express.Multer.File): Promise<FileResponse> {
+  /** `square` stores the item photo set (ADR-079) instead of the width-based variants. */
+  async create(
+    upload: Express.Multer.File,
+    options: { square?: boolean } = {},
+  ): Promise<FileResponse> {
     const originalName = this.normalizeOriginalName(upload.originalname);
-    const stored = await this.storage.storeImage(upload.buffer, upload.mimetype);
+    const stored = options.square
+      ? await this.storage.storeSquareImage(upload.buffer, upload.mimetype)
+      : await this.storage.storeImage(upload.buffer, upload.mimetype);
 
     const file = this.filesRepository.create({
       originalName,

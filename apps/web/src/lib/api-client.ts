@@ -180,7 +180,13 @@ function fileNameOf(disposition: string | null): string | null {
   return match?.[1] ?? null;
 }
 
-export async function apiUpload<T>(path: string, file: Blob, fieldName = 'file'): Promise<T> {
+/** Sends one file as multipart `file`, with optional text fields. */
+export async function apiUpload<T>(
+  path: string,
+  file: Blob,
+  options: { method?: 'POST' | 'PUT'; fields?: Record<string, string> } = {},
+): Promise<T> {
+  const method = options.method ?? 'POST';
   const stored = tokenStore.get();
   const headers: Record<string, string> = {};
 
@@ -189,10 +195,13 @@ export async function apiUpload<T>(path: string, file: Blob, fieldName = 'file')
   }
 
   const formData = new FormData();
-  formData.append(fieldName, file);
+  for (const [name, value] of Object.entries(options.fields ?? {})) {
+    formData.append(name, value);
+  }
+  formData.append('file', file);
 
   let response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'POST',
+    method,
     headers,
     body: formData,
   });
@@ -203,7 +212,7 @@ export async function apiUpload<T>(path: string, file: Blob, fieldName = 'file')
     if (refreshed) {
       const retryStored = tokenStore.get();
       response = await fetch(`${API_BASE_URL}${path}`, {
-        method: 'POST',
+        method,
         headers: { Authorization: `Bearer ${retryStored?.accessToken ?? ''}` },
         body: formData,
       });

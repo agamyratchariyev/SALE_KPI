@@ -21,6 +21,7 @@ import { formatNumber } from '../i18n/formatters';
 import { useTranslation, type Translate } from '../i18n/locale-store';
 import { ApiError } from '../lib/api-client';
 import { isBulkBarVisible, type BulkNotice } from '../lib/bulk';
+import { useRowLink } from '../lib/row-link';
 import { useSelection } from '../lib/use-selection';
 import type { KpiTemplateSummary } from '../types/api';
 import { confirmAction } from '../store/confirm-store';
@@ -51,21 +52,6 @@ function TemplateStatus({ isActive }: { isActive: boolean }) {
       isActive={isActive}
       label={t(isActive ? 'kpiTemplates.activeBadge' : 'kpiTemplates.inactiveBadge')}
     />
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      className="h-4 w-4 flex-shrink-0"
-    >
-      <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }
 
@@ -168,9 +154,6 @@ function TemplateCard({
             {t('kpiTemplates.weightSummary', { total: formatNumber(template.totalWeight, locale) })}
           </span>
         </span>
-        <span className="text-slate-400">
-          <ChevronIcon />
-        </span>
       </Link>
       {/* Its own link: a link inside the card's link would not be valid HTML. */}
       <TemplateUsage template={template} />
@@ -184,6 +167,7 @@ export function KpiTemplatesPage() {
   const canCreate = useCan('kpi', 'create');
   const canUpdate = useCan('kpi', 'update');
   const canDelete = useCan('kpi', 'delete');
+  const openRow = useRowLink();
   const sentinelRef = useRef<HTMLDivElement>(null);
   // Search and status outlive the page, so leaving and coming back keeps them; a reload
   // starts again with no search and the active templates (kpi-template-list-store).
@@ -479,8 +463,8 @@ export function KpiTemplatesPage() {
                   </th>
                   <th className="py-2 pr-3 font-medium">{t('kpiTemplates.columnPlans')}</th>
                   <th className="py-2 pr-3 font-medium">{t('kpiTemplates.columnStatus')}</th>
-                  <th className="py-2 pr-4 text-right font-medium">
-                    {t('kpiTemplates.columnActions')}
+                  <th className="py-2 pr-4">
+                    <span className="sr-only">{t('kpiTemplates.columnActions')}</span>
                   </th>
                 </tr>
               </thead>
@@ -488,13 +472,14 @@ export function KpiTemplatesPage() {
                 {templates.map((template) => (
                   <tr
                     key={template.id}
-                    className={`border-b border-slate-100 transition last:border-0 dark:border-slate-800/70 ${
+                    onClick={openRow(`/kpi-templates/${template.id}`)}
+                    className={`cursor-pointer border-b border-slate-100 transition last:border-0 dark:border-slate-800/70 ${
                       selection.selected.has(template.id)
                         ? 'bg-emerald-50 dark:bg-emerald-400/10'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-900'
                     }`}
                   >
-                    <td className="w-12 py-0 pl-2">
+                    <td data-no-row-click className="w-12 cursor-default py-0 pl-2">
                       <SelectCheckbox
                         checked={selection.selected.has(template.id)}
                         onChange={(checked) => selection.toggle(template.id, checked)}
@@ -528,13 +513,6 @@ export function KpiTemplatesPage() {
                     </td>
                     <td className="py-2.5 pr-4 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Link
-                          to={`/kpi-templates/${template.id}`}
-                          aria-label={t('kpiTemplates.editTemplate', { name: template.name })}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 transition hover:bg-emerald-400/10 dark:text-emerald-400"
-                        >
-                          <ChevronIcon />
-                        </Link>
                         <RecordInfoButton
                           tableName="kpi_templates"
                           recordId={template.id}

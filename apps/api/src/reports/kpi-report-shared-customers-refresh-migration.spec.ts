@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test as nodeTest } from 'node:test';
 
 import type { QueryRunner } from 'typeorm';
 
 import { RefreshKpiReportSharedCustomers1799705400000 } from '../database/migrations/1799705400000-refresh-kpi-report-shared-customers.js';
+import { ExtendKpiReportSharedCustomers1799706100000 } from '../database/migrations/1799706100000-extend-kpi-report-shared-customers.js';
 
 const ENVIRONMENT = {
   FIRM_NR: '3',
@@ -11,6 +12,24 @@ const ENVIRONMENT = {
   TIGER_PERIOD_NRS: '',
   TIGER_SHARED_CUSTOMER_CODES: 'A.1,B.2',
 };
+
+// Every later change of the list is a copy of the same migration (ADR-072).
+const MIGRATIONS = [
+  RefreshKpiReportSharedCustomers1799705400000,
+  ExtendKpiReportSharedCustomers1799706100000,
+];
+
+let Migration = MIGRATIONS[0]!;
+
+function test(name: string, body: () => Promise<void>): void {
+  for (const migration of MIGRATIONS) {
+    void nodeTest(`${migration.name}: ${name}`, () => {
+      Migration = migration;
+
+      return body();
+    });
+  }
+}
 
 interface RunOptions {
   codes?: string;
@@ -47,7 +66,7 @@ async function run(
   Object.assign(process.env, values);
 
   try {
-    await new RefreshKpiReportSharedCustomers1799705400000()[step](queryRunner);
+    await new Migration()[step](queryRunner);
   } catch (caught: unknown) {
     error = caught;
   } finally {
@@ -67,7 +86,7 @@ function settingsView(statements: string[]): string {
   return statements.find((sql) => sql.includes('CREATE OR ALTER VIEW')) ?? '';
 }
 
-void test('rebuilds the settings view with the extended list', async () => {
+test('rebuilds the settings view with the extended list', async () => {
   const { statements, error } = await run('up');
   const view = settingsView(statements);
 
@@ -77,21 +96,21 @@ void test('rebuilds the settings view with the extended list', async () => {
   assert.match(view, /CAST\(N'1' AS nvarchar\(400\)\) AS \[period_nrs\]/);
 });
 
-void test('refuses a list the view already holds, whatever its order', async () => {
+test('refuses a list the view already holds, whatever its order', async () => {
   const { statements, error } = await run('up', { codes: 'B.2, A.1', current: 'A.1,B.2' });
 
   assert.match(String(error), /empty or already built/);
   assert.equal(settingsView(statements), '');
 });
 
-void test('refuses an empty list once KPI results exist', async () => {
+test('refuses an empty list once KPI results exist', async () => {
   const { statements, error } = await run('up', { codes: ' , ' });
 
   assert.match(String(error), /empty or already built/);
   assert.equal(settingsView(statements), '');
 });
 
-void test('a new installation passes with an unchanged or empty list', async () => {
+test('a new installation passes with an unchanged or empty list', async () => {
   for (const codes of ['A.1', '']) {
     const { statements, error } = await run('up', { codes, results: [] });
 
@@ -100,7 +119,7 @@ void test('a new installation passes with an unchanged or empty list', async () 
   }
 });
 
-void test('never writes to the stored KPI results', async () => {
+test('never writes to the stored KPI results', async () => {
   for (const step of ['up', 'down'] as const) {
     const { statements } = await run(step);
 
@@ -111,7 +130,7 @@ void test('never writes to the stored KPI results', async () => {
   }
 });
 
-void test('down rebuilds the view from the restored environment list', async () => {
+test('down rebuilds the view from the restored environment list', async () => {
   const { statements, error } = await run('down', { codes: 'A.1' });
 
   assert.equal(error, null);

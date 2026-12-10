@@ -19,6 +19,8 @@ interface AppShellProps {
   children: ReactNode;
   breadcrumbs?: BreadcrumbItem[];
   fullWidth?: boolean;
+  /** The page fills the screen and scrolls only its own `ListScroll`. */
+  fillHeight?: boolean;
   /** Record shown on this screen; puts the record info button at the end of the title line. */
   recordInfo?: RecordInfoTarget | undefined;
 }
@@ -34,6 +36,7 @@ export function AppShell({
   children,
   breadcrumbs,
   fullWidth = false,
+  fillHeight = false,
   recordInfo,
 }: AppShellProps) {
   const navigate = useNavigate();
@@ -54,13 +57,16 @@ export function AppShell({
   const navItems: NavItem[] = [
     { to: '/leaderboard', label: t('appShell.navLeaderboard') },
     { to: '/my-kpi', label: t('appShell.navMyKpi') },
+    // The item catalogue is open to everyone signed in (ADR-079).
+    { to: '/items', label: t('appShell.navItems') },
     ...(canStoreDashboard ? [{ to: '/store-dashboard', label: t('appShell.navStoreDashboard') }] : []),
     ...(canEmployees ? [{ to: '/employees', label: t('appShell.navEmployees') }] : []),
+    // Everyone signed in: the list shows only the accounts the viewer may see (ADR-077).
+    { to: '/social-accounts', label: t('appShell.navSocialAccounts') },
     ...(canKpiTemplates ? [{ to: '/kpi-templates', label: t('appShell.navKpiTemplates') }] : []),
     ...(canKpiPlans ? [{ to: '/kpi-plans', label: t('appShell.navKpiPlans') }] : []),
     // Whoever enters the daily visitor counts, plus administrators (ADR-043).
     ...(canVisitorCounts ? [{ to: '/visitor-counts', label: t('appShell.navVisitorCounts') }] : []),
-    { to: '/sessions', label: t('appShell.navSessions') },
   ];
 
   async function handleLogout() {
@@ -76,7 +82,11 @@ export function AppShell({
 
   return (
     // On desktop the shell owns the viewport and only <main> scrolls; mobile keeps normal page scroll.
-    <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 lg:flex lg:h-screen lg:min-h-0 lg:overflow-hidden">
+    <div
+      className={`bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 lg:flex lg:h-screen lg:min-h-0 lg:overflow-hidden ${
+        fillHeight ? 'h-dvh overflow-hidden' : 'min-h-screen'
+      }`}
+    >
       {/* Sidebar - Desktop */}
       <div className="hidden w-72 flex-shrink-0 border-r border-slate-200 dark:border-slate-800 lg:flex lg:flex-col">
         {/* Logo */}
@@ -302,10 +312,14 @@ export function AppShell({
           `relative` keeps absolute children (sr-only labels deep in a long list) inside it;
           without it they hang off <body> and give the document a second scrollbar. */}
       <div
-        data-page-scroll
-        className="min-w-0 flex-1 lg:relative lg:h-screen lg:overflow-y-auto lg:[scrollbar-gutter:stable]"
+        data-page-scroll={fillHeight ? undefined : true}
+        className={
+          fillHeight
+            ? 'relative flex h-full min-w-0 flex-1 flex-col lg:h-screen'
+            : 'min-w-0 flex-1 lg:relative lg:h-screen lg:overflow-y-auto lg:[scrollbar-gutter:stable]'
+        }
       >
-        <header className="sticky top-0 z-10 flex h-14 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
+        <header className="sticky top-0 z-10 flex h-14 flex-shrink-0 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -325,9 +339,13 @@ export function AppShell({
           <h1 className="truncate pl-2 text-base font-semibold">{title}</h1>
         </header>
 
-        <main className={`w-full pb-24 ${fullWidth ? 'px-0' : 'mx-auto max-w-4xl px-4'} pt-4`}>
+        <main
+          className={`w-full pt-4 ${fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'pb-24'} ${
+            fullWidth ? 'px-0' : 'mx-auto max-w-4xl px-4'
+          }`}
+        >
           {breadcrumbs || recordInfo ? (
-            <div className={`mb-4 flex items-start gap-2 ${fullWidth ? 'px-4' : ''}`}>
+            <div className={`${fillHeight ? 'mb-1' : 'mb-4'} flex items-start gap-2 ${fullWidth ? 'px-4' : ''}`}>
               <div className="min-w-0 flex-1">
                 {breadcrumbs ? <Breadcrumb items={breadcrumbs} /> : null}
               </div>

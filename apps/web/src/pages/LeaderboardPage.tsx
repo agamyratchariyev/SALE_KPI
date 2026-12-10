@@ -676,21 +676,20 @@ function FreshnessLine({ data }: { data: LeaderboardResponse }) {
  * Leaderboard (ADR-047): every plan of a period ranked by its stored total score, open to
  * every signed-in employee (names and total scores only). Your own standing sits on top,
  * the first three stand on a podium, everyone else follows as a list; each shows the job
- * title and default store (ADR-058). Period, store and template filters live in the URL
- * (`?period=<id>&store=<id>&template=<id>`).
+ * title and default store (ADR-058). Period and store filters live in the URL
+ * (`?period=<id>&store=<id>`).
  */
 export function LeaderboardPage() {
   const { t } = useTranslation();
   const fullAccess = useAuthStore((state) => state.employee?.fullAccess ?? false);
   const [searchParams, setSearchParams] = useSearchParams();
   const periodId = searchParams.get('period') ?? undefined;
-  const templateId = searchParams.get('template') ?? undefined;
   const storeParam = Number(searchParams.get('store'));
   const storeId = Number.isInteger(storeParam) && storeParam > 0 ? storeParam : undefined;
 
   const query = useQuery({
-    queryKey: ['leaderboard', periodId ?? null, templateId ?? null, storeId ?? null],
-    queryFn: () => getLeaderboard({ periodId, templateId, storeId }),
+    queryKey: ['leaderboard', periodId ?? null, storeId ?? null],
+    queryFn: () => getLeaderboard({ periodId, storeId }),
     placeholderData: keepPreviousData,
     refetchInterval: (current) =>
       current.state.data?.period?.status === 'open' ? OPEN_PERIOD_REFRESH_MS : false,
@@ -721,24 +720,15 @@ export function LeaderboardPage() {
       ? undefined
       : storesById.get(entry.employee.defaultStoreId);
   // Template names only tell entries apart while the list mixes templates.
-  const showTemplate = (data?.templates.length ?? 0) > 1 && templateId === undefined;
+  const showTemplate = (data?.templates.length ?? 0) > 1;
 
-  function update(next: {
-    period?: string | undefined;
-    template?: string | undefined;
-    store?: number | undefined;
-  }) {
+  function update(next: { period?: string | undefined; store?: number | undefined }) {
     const params: Record<string, string> = {};
     const period = 'period' in next ? next.period : periodId;
-    const template = 'template' in next ? next.template : templateId;
     const store = 'store' in next ? next.store : storeId;
 
     if (period) {
       params.period = period;
-    }
-
-    if (template) {
-      params.template = template;
     }
 
     if (store !== undefined) {
@@ -762,8 +752,8 @@ export function LeaderboardPage() {
               label={t('leaderboard.period')}
               icon={<CalendarIcon className="h-4 w-4" />}
               value={data.period?.id ?? ''}
-              // Templates differ from month to month, so a new period starts unfiltered.
-              onChange={(value) => update({ period: value, template: undefined, store: undefined })}
+              // A new period starts without a store filter.
+              onChange={(value) => update({ period: value, store: undefined })}
             >
               {data.periods.map((period) => (
                 <option key={period.id} value={period.id}>
@@ -789,36 +779,6 @@ export function LeaderboardPage() {
               </FilterSelect>
             ) : null}
           </div>
-
-          {data.templates.length > 1 ? (
-            <div
-              role="group"
-              aria-label={t('leaderboard.templateFilter')}
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
-            >
-              {[{ id: undefined, name: t('leaderboard.allTemplates') }, ...data.templates].map(
-                (template) => {
-                  const active = templateId === template.id;
-
-                  return (
-                    <button
-                      key={template.id ?? 'all'}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => update({ template: template.id })}
-                      className={`min-h-[44px] flex-shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition ${
-                        active
-                          ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-slate-950'
-                          : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                      }`}
-                    >
-                      {template.name}
-                    </button>
-                  );
-                },
-              )}
-            </div>
-          ) : null}
 
           <FreshnessLine data={data} />
         </div>
@@ -855,7 +815,7 @@ export function LeaderboardPage() {
           {top.length > 0 ? (
             // Keyed by period and filter, so the podium rises again when either changes.
             <Podium
-              key={`${data.period?.id ?? ''}-${templateId ?? ''}-${String(storeId ?? '')}`}
+              key={`${data.period?.id ?? ''}-${String(storeId ?? '')}`}
               top={top}
               opener={opener}
               storeOf={storeOf}

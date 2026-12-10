@@ -55,7 +55,8 @@ export type EmployeeAccessModule =
   | 'social_accounts'
   | 'social_posts'
   | 'social_dashboard'
-  | 'audit_logs';
+  | 'audit_logs'
+  | 'item_images';
 
 export type PermissionAction = 'create' | 'read' | 'update' | 'delete';
 
@@ -612,7 +613,8 @@ export type AuditedTable =
   | 'kpi_assignments'
   | 'kpi_results'
   | 'store_visitor_counts'
-  | 'employee_salaries';
+  | 'employee_salaries'
+  | 'item_images';
 
 export interface AuditActor {
   id: string;
@@ -851,4 +853,78 @@ export interface StoreDashboardWeeklyResponse {
   refresh: StoreDashboardResponse['refresh'];
   stores: StoreDashboardResponse['stores'];
   kpis: StoreDashboardWeekKpi[];
+}
+
+export type SocialPlatform = 'instagram' | 'tiktok';
+
+/** A social media account (docs/API.md "Sosyal medya hesabı endpoint'leri", ADR-077). */
+export interface SocialAccount {
+  id: string;
+  platform: SocialPlatform;
+  displayName: string;
+  username: string | null;
+  profileUrl: string | null;
+  responsibleEmployeeId: string | null;
+  responsibleEmployeeName: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SocialAccountListResponse {
+  items: SocialAccount[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface SocialAccountInput {
+  platform?: SocialPlatform;
+  displayName?: string;
+  username?: string | null;
+  profileUrl?: string | null;
+  responsibleEmployeeId?: string | null;
+  isActive?: boolean;
+}
+
+export type ItemImageType = 'NORMAL' | 'ON_MODEL' | 'DETAIL';
+
+/** A Tiger item card (ADR-079); `logicalRef` is its Tiger reference. */
+export interface Item {
+  logicalRef: number;
+  code: string;
+  name: string;
+  name2: string | null;
+  groupCode: string | null;
+  specode: string | null;
+  specode2: string | null;
+  specode3: string | null;
+  specode4: string | null;
+  specode5: string | null;
+  generalOnhand: number;
+  isActive: boolean;
+  mainImageFileId: string | null;
+}
+
+export interface ItemImage {
+  id: string;
+  fileId: string;
+  type: ItemImageType;
+  isMain: boolean;
+}
+
+export interface ItemDetail extends Item {
+  images: ItemImage[];
+}
+
+export interface ItemListResponse {
+  items: Item[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface ItemStocks {
+  generalOnhand: number;
+  warehouses: { warehouseNr: number; warehouseName: string; onhand: number }[];
 }

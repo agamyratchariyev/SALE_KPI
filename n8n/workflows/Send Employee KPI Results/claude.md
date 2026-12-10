@@ -9,7 +9,7 @@ Her akşam, açık ya da kapalı dönemdeki her çalışana kendi KPI sonucunu S
 ## Tetikleyici
 
 - Tür: cron
-- Zamanlama: n8n'de her gün 23:30 (repo'daki eski 22:00 kuralıyla uyuşmuyor, karar kullanıcıda)
+- Zamanlama: n8n'de her gün 23:00 (Asia/Ashgabat); docs/N8N.md'deki 22:00 ile uyuşmuyor, karar kullanıcıda
 
 ## Girdi ve çıktı
 
@@ -40,11 +40,17 @@ Her akşam, açık ya da kapalı dönemdeki her çalışana kendi KPI sonucunu S
 - Repo'daki `project.json` içinde `active: false` yazar; ayrıca `id` değeri `KpiMailSend00001`'dir.
 - 2026-11-29 tarihinde n8n'de MCP ile yapılan sorguda aynı ada sahip workflow `active: true` olarak göründü (ID `EbBoKmEzkUW3Jhps`). Repo export'u ile sunucu arasında fark olabilir.
 - Sunucudaki workflow MCP ile okundu; repo'daki `project.json` canlı export'a göre yazıldı (ID `EbBoKmEzkUW3Jhps`).
-- Canlı workflow'da: zamanlama 23:30, gönderim SMTP, araya bir HTML düğümü girmiş. Repo'daki eski kopya (Gmail, 22:00) bunlara uymuyor.
-- Proje Notu'ndaki güncel metin (23:30 / SMTP) canlı tarafta henüz yok; workflow n8n editöründe açıkken güncellenemedi.
+- Canlı workflow'da: zamanlama 23:00, gönderim SMTP, araya bir HTML düğümü girmiş.
+- Proje Notu'ndaki güncel metin canlı tarafta henüz yok; workflow n8n editöründe açıkken güncellenemedi.
 
 ## Bilinen sınırlar ve açık kararlar
 
 - Claude bu workflow'u **çalıştırmadı, test etmedi ve yayınlamadı.** Test ve yayın kararı kullanıcıya aittir.
 - Node adları ve notlar güncellendi; proje içeriği (sorgu, kod, gönderim ayarları) değiştirilmedi.
 - Mail metni ve sıralama kuralları değişirse önce `n8n/kpi-mail-send/` kaynağı yeniden oluşturulmalı; kaynak dosyalar (build-workflow.mjs, preview.mjs) şu an yok.
+
+## Hata kaydı
+
+- **2026-11-29, execution 73 (18:00 UTC, 23:00 Ashgabat):** `Mail Gönder (SMTP)` düğümü `$('Mailleri hazırla')` ifadesiyle Code düğümüne başvurdu; düğüm adı `Mailleri Hazırla`. n8n düğüm adlarını büyük/küçük harfe duyarlı çözer, "Referenced node doesn't exist" hatası verdi ve mail gönderilmedi. KPI_DB sorgusu ve Code düğümü başarılıydı.
+- **Düzeltme:** Üç ifade `$('Mailleri Hazırla')` yapıldı (repo `project.json` ve n8n taslağı). Yayın kullanıcıdadır.
+- **Kural:** Düğüm adı değişirse `$('…')` ifadeleri de aynı anda güncellenir; ad ile ifade birebir aynı yazılır.

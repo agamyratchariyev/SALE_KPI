@@ -6,6 +6,7 @@ import { KpiDefinitionEntity } from '../kpi-definitions/entities/kpi-definition.
 import { StoreEntity } from '../stores/entities/store.entity.js';
 import { StoreKpiMonthValueEntity } from './entities/store-kpi-month-value.entity.js';
 import { StoreKpiWeekValueEntity } from './entities/store-kpi-week-value.entity.js';
+import { StoreDashboardExportService } from './store-dashboard-export.service.js';
 import { StoreDashboardRefreshService } from './store-dashboard-refresh.service.js';
 import { StoreDashboardController } from './store-dashboard.controller.js';
 import { StoreDashboardService } from './store-dashboard.service.js';
@@ -25,6 +26,10 @@ import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
   ],
   controllers: [StoreDashboardController],
   providers: [
-    PermissionsGuard,StoreDashboardService, StoreDashboardRefreshService],
+    PermissionsGuard,
+    StoreDashboardService,
+    StoreDashboardRefreshService,
+    StoreDashboardExportService,
+  ],
 })
 export class StoreDashboardModule {}

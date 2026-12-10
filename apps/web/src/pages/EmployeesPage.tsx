@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import {
@@ -15,7 +15,8 @@ import { BulkActionBar, type BulkAction } from '../components/BulkActionBar';
 import { EmployeeCardModal } from '../components/EmployeeCardModal';
 import { JobStoreMeta } from '../components/JobStoreMeta';
 import { RecordInfoButton } from '../components/RecordInfo';
-import { Drawer } from '../components/Drawer';
+import { ListScroll, LoadMore } from '../components/ListScroll';
+import { FilterDrawer, ListToolbar } from '../components/ListToolbar';
 import { SelectCheckbox } from '../components/SelectCheckbox';
 import { StatusBadge } from '../components/StatusBadge';
 import { StoreLookupField } from '../components/StoreLookupField';
@@ -23,6 +24,7 @@ import { localizeApiError } from '../i18n/api-errors';
 import { formatNumber } from '../i18n/formatters';
 import { useTranslation, type TranslationKey } from '../i18n/locale-store';
 import { isBulkBarVisible, type BulkNotice } from '../lib/bulk';
+import { useRowLink } from '../lib/row-link';
 import { useSelection } from '../lib/use-selection';
 import { useCan } from '../lib/permissions';
 import { useAuthStore } from '../store/auth-store';
@@ -151,17 +153,6 @@ function EmployeeCard({
           <JobStoreMeta jobTitle={employee.jobTitle} storeName={storeName} />
         </span>
       </span>
-      {canManage ? (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          className="h-4 w-4 flex-shrink-0 text-slate-400"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : null}
     </>
   );
 
@@ -211,17 +202,20 @@ function EmployeeRow({
   selection: RowSelection | null;
 }) {
   const { t } = useTranslation();
+  const openRow = useRowLink();
 
   return (
     <tr
-      className={`border-b border-slate-100 transition last:border-0 dark:border-slate-800/70 ${
+      onClick={canManage ? openRow(`/employees/${employee.id}`) : undefined}
+      // Solid colours: the sticky action cell inherits them and must hide what scrolls under it.
+      className={`${canManage ? 'cursor-pointer ' : ''}transition [&>td]:border-b [&>td]:border-slate-100 dark:[&>td]:border-slate-800/70 ${
         selection?.checked
-          ? 'bg-emerald-50 dark:bg-emerald-400/10'
-          : 'hover:bg-slate-50 dark:hover:bg-slate-900'
+          ? 'bg-emerald-50 dark:bg-emerald-950'
+          : 'bg-white hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900'
       }`}
     >
       {selection ? (
-        <td className="w-12 py-0 pl-2">
+        <td data-no-row-click className="w-12 cursor-default py-0 pl-2">
           <SelectCheckbox
             checked={selection.checked}
             onChange={selection.onChange}
@@ -277,25 +271,8 @@ function EmployeeRow({
         <StatusBadges employee={employee} />
       </td>
       {canManage ? (
-        <td className="py-2 pr-4 text-right">
+        <td className="sticky right-0 bg-inherit py-2 pr-4 text-right">
           <div className="flex items-center justify-end gap-1">
-            <Link
-              to={`/employees/${employee.id}`}
-              aria-label={t('employees.editEmployee', {
-                name: `${employee.firstname} ${employee.lastname}`,
-              })}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 transition hover:bg-emerald-400/10 dark:text-emerald-400"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                className="h-4 w-4"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </Link>
             <RecordInfoButton
               tableName="employees"
               recordId={employee.id}
@@ -307,6 +284,9 @@ function EmployeeRow({
     </tr>
   );
 }
+
+const HEAD_CELL =
+  'sticky top-0 z-10 bg-slate-50 font-medium shadow-[inset_0_-1px_0_var(--color-slate-200)] dark:bg-slate-900 dark:shadow-[inset_0_-1px_0_var(--color-slate-800)]';
 
 function countActiveFilters(filters: EmployeeFilters): number {
   return (
@@ -361,7 +341,6 @@ function storeLabel(store: StoreOption): string {
 
 export function EmployeesPage() {
   const { t, locale } = useTranslation();
-  const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Search, filters and sort outlive the page, so a trip into an employee and back keeps
   // them; a reload starts clean (employee-list-store).
@@ -542,23 +521,8 @@ export function EmployeesPage() {
       ),
   };
 
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver((entries) => {
-      if (
-        entries[0]?.isIntersecting &&
-        employeesQuery.hasNextPage &&
-        !employeesQuery.isFetchingNextPage
-      ) {
-        void employeesQuery.fetchNextPage();
-      }
-    });
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [employeesQuery]);
+  const { fetchNextPage } = employeesQuery;
+  const loadMore = useCallback(() => void fetchNextPage(), [fetchNextPage]);
 
   function openFilters() {
     setDraftFilters(appliedFilters);
@@ -583,35 +547,19 @@ export function EmployeesPage() {
     <AppShell
       title={t('employees.title')}
       fullWidth
+      fillHeight
       breadcrumbs={[
         { label: t('common.home'), to: '/leaderboard' },
         { label: t('employees.title') },
       ]}
     >
-      <Drawer open={filterOpen} onClose={() => setFilterOpen(false)} side="right" variant="overlay">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4 dark:border-slate-800">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {t('employees.filters')}
-          </h2>
-          <button
-            type="button"
-            onClick={() => setFilterOpen(false)}
-            aria-label={t('appShell.closeMenu')}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-900"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="h-5 w-5"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
+      <FilterDrawer
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title={t('employees.filters')}
+        onClear={clearFilters}
+        onApply={applyFilters}
+      >
           <fieldset className="space-y-2">
             <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {t('employees.statusColumn')}
@@ -679,94 +627,27 @@ export function EmployeesPage() {
               noneLabel={t('employees.filterStoreAll')}
             />
           </fieldset>
-        </div>
+      </FilterDrawer>
 
-        <div className="flex gap-2 border-t border-slate-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-slate-800">
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="h-10 flex-1 rounded-lg border border-slate-300 text-sm font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
-          >
-            {t('common.clear')}
-          </button>
-          <button
-            type="button"
-            onClick={applyFilters}
-            className="h-10 flex-1 rounded-lg bg-emerald-400 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
-          >
-            {t('common.apply')}
-          </button>
-        </div>
-      </Drawer>
-
-      {/* Toolbar: search left, sort + filter right */}
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-        <div className="relative min-w-0 flex-1 sm:max-w-md">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M21 21l-4.35-4.35" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder={t('employees.searchPlaceholder')}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-500"
-          />
-        </div>
-
-        <div className="ml-auto flex items-center gap-2">
-          <select
-            value={sortValue}
-            onChange={(event) => setSortValue(event.target.value)}
-            aria-label={t('employees.sortLabel')}
-            className="h-10 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {t(option.labelKey)}
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={openFilters}
-            aria-label={t('employees.filters')}
-            className={`relative flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition ${
-              activeFilterCount > 0
-                ? 'border-emerald-400 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900'
-            }`}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="h-4 w-4"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M3 5h18M6 12h12M10 19h4" strokeLinecap="round" />
-            </svg>
-            <span className="hidden sm:inline">{t('employees.filters')}</span>
-            {activeFilterCount > 0 ? (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-400 px-1 text-[11px] font-bold text-slate-950">
-                {activeFilterCount}
-              </span>
-            ) : null}
-          </button>
-        </div>
-      </div>
+      <ListToolbar
+        search={searchInput}
+        onSearchChange={setSearchInput}
+        searchPlaceholder={t('employees.searchPlaceholder')}
+        sortValue={sortOption.value}
+        onSortChange={setSortValue}
+        sortLabel={t('employees.sortLabel')}
+        sortOptions={SORT_OPTIONS.map((option) => ({
+          value: option.value,
+          label: t(option.labelKey),
+        }))}
+        filterLabel={t('employees.filters')}
+        filterCount={activeFilterCount}
+        onOpenFilters={openFilters}
+      />
 
       {/* How many employees the list holds, always; the filter chips only while filtering. */}
       {employeesQuery.data ? (
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-2 text-xs">
           <span aria-live="polite" className="text-slate-500 dark:text-slate-400">
             {t('employees.resultCount', { count: formatNumber(total, locale) })}
           </span>
@@ -817,6 +698,7 @@ export function EmployeesPage() {
         </div>
       ) : null}
 
+      <ListScroll memoryKey={`employees:${JSON.stringify(query)}`}>
       {employeesQuery.isLoading ? (
         <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
           {t('employees.loading')}
@@ -856,12 +738,12 @@ export function EmployeesPage() {
             ))}
           </div>
 
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full border-collapse">
+          <div className="hidden lg:block">
+            <table className="w-full border-separate border-spacing-0">
               <thead>
-                <tr className="border-y border-slate-200 bg-slate-50/60 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-900/40">
+                <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
                   {canManage ? (
-                    <th className="w-12 py-0 pl-2 font-medium">
+                    <th className={`${HEAD_CELL} w-12 py-0 pl-2`}>
                       <SelectCheckbox
                         {...selectAllProps}
                         disabledReason={
@@ -872,29 +754,29 @@ export function EmployeesPage() {
                       />
                     </th>
                   ) : null}
-                  <th className={`py-2 pr-3 font-medium ${canManage ? '' : 'pl-4'}`}>
+                  <th className={`${HEAD_CELL} py-2.5 pr-3 ${canManage ? '' : 'pl-4'}`}>
                     {t('employeeForm.firstnameLabel')}
                   </th>
-                  <th className="py-2 pr-3 font-medium">{t('employees.columnLastname')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('employees.columnUsername')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('employeeCard.jobTitle')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('employeeCard.defaultStore')}</th>
+                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employees.columnLastname')}</th>
+                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employees.columnUsername')}</th>
+                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employeeCard.jobTitle')}</th>
+                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employeeCard.defaultStore')}</th>
                   {canManage ? (
                     <>
                       {/* Below 2xl the row does not fit (at 1280 px it scrolled sideways);
                           the employee card has both. */}
-                      <th className="hidden py-2 pr-3 font-medium 2xl:table-cell">
+                      <th className={`${HEAD_CELL} hidden py-2.5 pr-3 2xl:table-cell`}>
                         {t('employeeCard.email')}
                       </th>
-                      <th className="hidden py-2 pr-3 font-medium 2xl:table-cell">
+                      <th className={`${HEAD_CELL} hidden py-2.5 pr-3 2xl:table-cell`}>
                         {t('employees.columnPhone')}
                       </th>
                     </>
                   ) : null}
-                  <th className="py-2 pr-3 font-medium">{t('employees.statusColumn')}</th>
+                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employees.statusColumn')}</th>
                   {canManage ? (
-                    <th className="py-2 pr-4 text-right font-medium">
-                      {t('employees.columnActions')}
+                    <th className={`${HEAD_CELL} right-0 !z-20 w-14 py-2.5 pr-4`}>
+                      <span className="sr-only">{t('employees.columnActions')}</span>
                     </th>
                   ) : null}
                 </tr>
@@ -916,14 +798,18 @@ export function EmployeesPage() {
         </>
       ) : null}
 
-      <div ref={sentinelRef} className="h-1" />
-
-      {employeesQuery.isFetchingNextPage ? (
-        <p className="py-4 text-center text-xs text-slate-500">{t('employees.loading')}</p>
-      ) : null}
+      <LoadMore
+        hasNextPage={employeesQuery.hasNextPage}
+        isFetching={employeesQuery.isFetchingNextPage}
+        isError={employeesQuery.isFetchNextPageError}
+        onLoadMore={loadMore}
+      />
 
       {/* Keeps the last rows scrollable above the fixed bulk bar. */}
       {bulkBarVisible ? <div aria-hidden="true" className="h-44 sm:h-32" /> : null}
+      {/* And above the add button. */}
+      {canCreate && !bulkBarVisible ? <div aria-hidden="true" className="h-24" /> : null}
+      </ListScroll>
 
       <EmployeeCardModal
         employeeId={cardEmployee?.id ?? null}

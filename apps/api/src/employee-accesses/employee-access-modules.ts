@@ -6,7 +6,9 @@ const ALL: readonly EmployeeAccessAction[] = ['create', 'read', 'update', 'delet
  * Modules that employee_accesses can grant, with the actions each one supports (ADR-077).
  * Read-only modules have no write endpoint, so no create, update or delete flag is accepted for
  * them. `social_posts` takes update but not create or delete: its table comes later.
- * Mirrored by the CHECK constraints of migration 1799705900000.
+ * `item_images` grants one thing: update covers adding, replacing and deleting item photos
+ * (ADR-079). Everyone signed in sees the photos, so the screen offers no view checkbox for it.
+ * Mirrored by the CHECK constraints of migration 1799705900000 and 1799706000000.
  */
 export const EMPLOYEE_ACCESS_MODULE_ACTIONS = {
   employees: ALL,
@@ -18,6 +20,7 @@ export const EMPLOYEE_ACCESS_MODULE_ACTIONS = {
   social_posts: ['read', 'update'],
   social_dashboard: ['read'],
   audit_logs: ['read'],
+  item_images: ['read', 'update'],
 } satisfies Record<string, readonly EmployeeAccessAction[]>;
 
 export type EmployeeAccessModule = keyof typeof EMPLOYEE_ACCESS_MODULE_ACTIONS;

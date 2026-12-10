@@ -17,6 +17,8 @@ export const MODULE_ACTIONS: Record<EmployeeAccessModule, PermissionAction[]> = 
   social_posts: ['read', 'update'],
   social_dashboard: ['read'],
   audit_logs: ['read'],
+  // One right: add, replace and delete item photos. Everyone sees the photos (ADR-079).
+  item_images: ['update'],
 };
 
 /**
