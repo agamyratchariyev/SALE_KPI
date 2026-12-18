@@ -10,19 +10,36 @@ import {
   Ip,
   Param,
   ParseUUIDPipe,
+  ParseEnumPipe,
   Patch,
   Post,
+  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiParam,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { toEmployeeResponse } from '../employees/employee-response.js';
 import { AccessTokenGuard } from './access-token.guard.js';
 import { AuthService } from './auth.service.js';
-import { AuthResponse, CurrentEmployeeResponse, DeviceSessionResponse, type AuthenticatedRequest } from './auth.types.js';
+import {
+  AuthResponse,
+  CurrentEmployeeResponse,
+  DeviceSessionResponse,
+  type AuthenticatedRequest,
+} from './auth.types.js';
 import { EmployeeAccessesService } from '../employee-accesses/employee-accesses.service.js';
+import { EmployeePreferencesService } from '../employee-preferences/employee-preferences.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { SaveTableColumnsDto } from './dto/table-columns.dto.js';
+import { TABLE_IDS, type TableId } from '../employee-preferences/table-ids.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshDto } from './dto/refresh.dto.js';
 
@@ -32,6 +49,8 @@ export class AuthController {
   constructor(
     @Inject(AuthService) private readonly authService: AuthService,
     @Inject(EmployeeAccessesService) private readonly accesses: EmployeeAccessesService,
+    @Inject(EmployeePreferencesService)
+    private readonly preferences: EmployeePreferencesService,
   ) {}
 
   @Post('login')
@@ -68,7 +87,24 @@ export class AuthController {
     return {
       ...toEmployeeResponse(request.employee),
       permissions: await this.accesses.permissionsFor(request.employee),
+      tableColumns: await this.preferences.tableColumns(request.employee.id),
     };
+  }
+
+  @Put('me/table-columns/:table')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Bir tablonun sütunlarını ve sırasını çalışana kaydeder.' })
+  @ApiParam({ name: 'table', enum: TABLE_IDS })
+  @ApiNoContentResponse()
+  saveTableColumns(
+    @Req() request: AuthenticatedRequest,
+    @Param('table', new ParseEnumPipe(Object.fromEntries(TABLE_IDS.map((id) => [id, id]))))
+    table: TableId,
+    @Body() dto: SaveTableColumnsDto,
+  ): Promise<void> {
+    return this.preferences.saveColumns(request.employee.id, table, dto.columns);
   }
 
   @Patch('password')
@@ -85,24 +121,19 @@ export class AuthController {
     @Req() request: AuthenticatedRequest,
     @Body() dto: ChangePasswordDto,
   ): Promise<void> {
-    await this.authService.changePassword(
-      request.employee.id,
-      request.accessTokenPayload.sid,
-      dto,
-    );
+    await this.authService.changePassword(request.employee.id, request.accessTokenPayload.sid, dto);
   }
 
   @Post('logout')
   @UseGuards(AccessTokenGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Yalnızca mevcut access token\'ın bağlı olduğu cihaz oturumunu iptal eder.' })
+  @ApiOperation({
+    summary: "Yalnızca mevcut access token'ın bağlı olduğu cihaz oturumunu iptal eder.",
+  })
   @ApiNoContentResponse()
   async logout(@Req() request: AuthenticatedRequest): Promise<void> {
-    await this.authService.logoutCurrent(
-      request.employee.id,
-      request.accessTokenPayload.sid,
-    );
+    await this.authService.logoutCurrent(request.employee.id, request.accessTokenPayload.sid);
   }
 
   @Post('logout-all')
@@ -129,7 +160,8 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('access-token')
   @ApiOperation({
-    summary: 'Belirtilen cihaz oturumunu (device_id değil, GET /auth/devices dönen oturum id\'si) iptal eder.',
+    summary:
+      "Belirtilen cihaz oturumunu (device_id değil, GET /auth/devices dönen oturum id'si) iptal eder.",
   })
   @ApiNoContentResponse()
   async revokeDevice(

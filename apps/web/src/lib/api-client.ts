@@ -1,4 +1,5 @@
 import { getDeviceId } from './device-id';
+import { useTableColumnsStore } from '../store/table-columns-store';
 import { tokenStore } from './token-store';
 import type { ApiErrorBody, AuthResponse } from '../types/api';
 
@@ -62,6 +63,8 @@ async function refreshTokens(): Promise<boolean> {
     persistent: stored.persistent,
     refreshToken: auth.refreshToken,
   });
+  // Picks up columns chosen on another device meanwhile.
+  useTableColumnsStore.getState().applySaved(auth.tableColumns);
 
   return true;
 }

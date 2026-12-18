@@ -8,6 +8,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { setRequestActor } from '../common/request-context.js';
 import { DeviceSessionEntity } from '../device-sessions/entities/device-session.entity.js';
 import { EmployeeAccessesService } from '../employee-accesses/employee-accesses.service.js';
+import { EmployeePreferencesService } from '../employee-preferences/employee-preferences.service.js';
 import { toEmployeeResponse } from '../employees/employee-response.js';
 import { EmployeeEntity } from '../employees/entities/employee.entity.js';
 import type { ChangePasswordDto } from './dto/change-password.dto.js';
@@ -62,6 +63,8 @@ export class AuthService {
     @Inject(TokenService) private readonly tokenService: TokenService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(EmployeeAccessesService) private readonly accesses: EmployeeAccessesService,
+    @Inject(EmployeePreferencesService)
+    private readonly preferences: EmployeePreferencesService,
   ) {}
 
   private readonly usernameAttempts = new AttemptLimiter(USERNAME_LIMIT);
@@ -379,7 +382,10 @@ export class AuthService {
     });
   }
 
-  private async issueTokens(employee: EmployeeEntity, session: DeviceSessionEntity): Promise<AuthResponse> {
+  private async issueTokens(
+    employee: EmployeeEntity,
+    session: DeviceSessionEntity,
+  ): Promise<AuthResponse> {
     const access = this.tokenService.createAccessToken(employee.id, session.id);
     const refresh = this.tokenService.createRefreshToken(
       employee.id,
@@ -397,6 +403,7 @@ export class AuthService {
       accessTokenExpiresAt: access.expiresAt.toISOString(),
       employee: toEmployeeResponse(employee),
       permissions: await this.accesses.refreshPermissions(employee),
+      tableColumns: await this.preferences.tableColumns(employee.id),
       refreshToken: refresh.token,
       refreshTokenExpiresAt: refresh.expiresAt.toISOString(),
     };

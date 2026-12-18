@@ -24,6 +24,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { StoreDashboardPage } from './pages/StoreDashboardPage';
 import { VisitorCountsPage } from './pages/VisitorCountsPage';
 import { useAuthStore } from './store/auth-store';
+import { useTableColumnsStore } from './store/table-columns-store';
 
 function SessionBootstrap() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -43,6 +44,7 @@ function SessionBootstrap() {
   useEffect(() => {
     if (meQuery.data) {
       setEmployee(meQuery.data, meQuery.data.permissions);
+      useTableColumnsStore.getState().applySaved(meQuery.data.tableColumns);
     }
   }, [meQuery.data, setEmployee]);
 

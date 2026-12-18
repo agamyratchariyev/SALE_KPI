@@ -1,14 +1,24 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 
-import { itemImagePath, listItems, type ItemListQuery } from '../api/items';
+import {
+  EMPTY_FILTER_VALUE,
+  getItemAttributes,
+  getItemCharacteristics,
+  ITEM_ATTRIBUTE_FIELDS,
+  itemImagePath,
+  listItems,
+  type ItemListQuery,
+} from '../api/items';
 import { listItemGroups } from '../api/item-groups';
 import { AppShell } from '../components/AppShell';
 import { AuthenticatedImage } from '../components/AuthenticatedImage';
 import { BarcodeScanner } from '../components/BarcodeScanner';
+import { FilterChecklist } from '../components/FilterChecklist';
 import { ItemCardModal } from '../components/ItemCardModal';
+import { ColumnsControl } from '../components/ColumnsControl';
 import { NoPhoto } from '../components/ItemImage';
 import { ItemPhotoViewer, type PhotoViewerTarget } from '../components/ItemPhotoViewer';
 import { ItemStocksModal } from '../components/ItemStocksModal';
@@ -18,9 +28,12 @@ import { StatusBadge } from '../components/StatusBadge';
 import { localizeApiError } from '../i18n/api-errors';
 import { formatNumber } from '../i18n/formatters';
 import { useTranslation, type TranslationKey } from '../i18n/locale-store';
+import { itemColumns, type ItemColumn } from '../lib/item-columns';
 import { useRowLink } from '../lib/row-link';
+import { useItemCharacteristics } from '../lib/use-item-characteristics';
+import { useTableColumns, type ColumnChoice } from '../lib/use-table-columns';
 import { EMPTY_ITEM_FILTERS, useItemListStore, type ItemFilters } from '../store/item-list-store';
-import type { Item } from '../types/api';
+import type { Item, ItemAttributeField } from '../types/api';
 
 interface SortOption {
   value: string;
@@ -37,6 +50,14 @@ const SORT_OPTIONS: [SortOption, ...SortOption[]] = [
   { value: 'stock-asc', labelKey: 'items.sortStockAsc', sort: 'stock', order: 'asc' },
   { value: 'added-desc', labelKey: 'items.sortNewest', sort: 'added', order: 'desc' },
 ];
+
+const ATTRIBUTE_LABELS: Record<ItemAttributeField, TranslationKey> = {
+  specode: 'items.specode',
+  specode2: 'items.specode2',
+  specode3: 'items.specode3',
+  specode4: 'items.specode4',
+  specode5: 'items.specode5',
+};
 
 const FILTER_GROUPS: Array<{
   key: 'stock' | 'photo' | 'status';
@@ -73,13 +94,33 @@ const FILTER_GROUPS: Array<{
 ];
 
 function toQuery(filters: ItemFilters): ItemListQuery {
+  const attributes: Partial<Record<ItemAttributeField, string[]>> = {};
+
+  for (const field of ITEM_ATTRIBUTE_FIELDS) {
+    const values = filters.attributes[field];
+
+    if (values && values.length > 0) {
+      attributes[field] = values;
+    }
+  }
+
+  const characteristics = Object.entries(filters.characteristics).flatMap(([ref, values]) =>
+    values.map((value) =>
+      value === EMPTY_FILTER_VALUE ? `${ref}:0` : `${ref}:${value.split(':')[0]}`,
+    ),
+  );
+
   return {
-    ...(filters.groupCode ? { groupCode: filters.groupCode } : {}),
+    ...(characteristics.length > 0 ? { characteristics } : {}),
+    ...attributes,
+    ...(filters.groupCodes.length > 0 ? { groupCodes: filters.groupCodes } : {}),
     ...(filters.stock === 'all' ? {} : { inStock: filters.stock === 'with' }),
     ...(filters.photo === 'all' ? {} : { hasImage: filters.photo === 'with' }),
     ...(filters.status === 'all' ? {} : { isActive: filters.status === 'active' }),
   };
 }
+
+const ITEM_DEFAULTS = ['photo', 'name', 'code', 'group', 'specode', 'stock'];
 
 const headCell =
   'sticky top-0 z-10 bg-slate-50 py-2.5 pr-3 font-semibold shadow-[inset_0_-1px_0_var(--color-slate-200)] dark:bg-slate-900 dark:shadow-[inset_0_-1px_0_var(--color-slate-800)]';
@@ -138,9 +179,39 @@ export function ItemsPage() {
     queryFn: () => listItemGroups(''),
     enabled: filterOpen,
   });
+  const attributesQuery = useQuery({
+    queryKey: ['items', 'attributes', draft.groupCodes],
+    queryFn: () => getItemAttributes(draft.groupCodes),
+    enabled: filterOpen,
+    placeholderData: keepPreviousData,
+  });
+  const characteristicsQuery = useQuery({
+    queryKey: ['items', 'characteristics', draft.groupCodes],
+    queryFn: () => getItemCharacteristics(draft.groupCodes),
+    enabled: filterOpen,
+    placeholderData: keepPreviousData,
+  });
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const filterCount = Object.keys(toQuery(filters)).length;
-
+  const characteristics = useItemCharacteristics();
+  const columns = itemColumns(t, number, characteristics);
+  // `photo` and `name` are drawn here, the rest come from `columns`.
+  const choices: ColumnChoice[] = [
+    { id: 'photo', label: t('items.photo') },
+    { id: 'name', label: t('items.name'), required: true },
+    ...columns,
+  ];
+  const tableColumns = useTableColumns('items', choices, ITEM_DEFAULTS).map((choice) => choice.id);
+  const shown = tableColumns.flatMap((id) => columns.filter((column) => column.id === id));
+  const showPhoto = tableColumns.includes('photo');
+  const columnsControl = (className?: string) => (
+    <ColumnsControl
+      table="items"
+      columns={choices}
+      defaults={ITEM_DEFAULTS}
+      className={className}
+    />
+  );
   const showPhotos = (item: Item) =>
     setPhotosOf({
       itemRef: item.logicalRef,
@@ -173,9 +244,15 @@ export function ItemsPage() {
           setFilterOpen(true);
         }}
       />
-      <p aria-live="polite" className="px-4 pb-2 text-xs text-slate-500 dark:text-slate-400">
-        {total === undefined ? ' ' : t('items.totalCount', { count: formatNumber(total, locale) })}
-      </p>
+      <div className="flex items-center justify-between gap-2 px-4 pb-1">
+        <p aria-live="polite" className="text-xs text-slate-500 dark:text-slate-400">
+          {total === undefined
+            ? ' '
+            : t('items.totalCount', { count: formatNumber(total, locale) })}
+        </p>
+        {/* Phones have no table header to hold it. */}
+        {columnsControl('md:hidden')}
+      </div>
 
       <ListScroll memoryKey={`items:${JSON.stringify(query)}`}>
         {itemsQuery.isLoading ? (
@@ -195,7 +272,7 @@ export function ItemsPage() {
                   key={item.logicalRef}
                   className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white pl-3 dark:border-slate-800 dark:bg-slate-900"
                 >
-                  <Thumbnail item={item} onOpen={showPhotos} />
+                  {showPhoto ? <Thumbnail item={item} onOpen={showPhotos} /> : null}
                   <Link
                     to={`/items/${item.logicalRef}`}
                     className="flex min-h-[72px] min-w-0 flex-1 flex-col justify-center py-2"
@@ -203,13 +280,10 @@ export function ItemsPage() {
                     <span className="block truncate text-sm font-medium text-slate-900 dark:text-slate-100">
                       {item.name}
                     </span>
-                    <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                      {[item.code, item.specode, item.groupCode].filter(Boolean).join(' · ')}
-                    </span>
-                    <span className="block text-xs text-slate-600 dark:text-slate-300">
-                      {t('items.stock')}: {number.format(item.generalOnhand)}
-                      {item.isActive ? null : ` · ${t('items.inactive')}`}
-                    </span>
+                    <CardFacts item={item} columns={shown} />
+                    {item.isActive ? null : (
+                      <span className="block text-xs text-slate-500">{t('items.inactive')}</span>
+                    )}
                   </Link>
                   <RowActions
                     item={item}
@@ -224,14 +298,23 @@ export function ItemsPage() {
             <table className="hidden w-full border-separate border-spacing-0 text-left text-sm md:table">
               <thead className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 <tr>
-                  <th className={`${headCell} pl-4`}>{t('items.photo')}</th>
-                  <th className={headCell}>{t('items.code')}</th>
-                  <th className={headCell}>{t('items.name')}</th>
-                  <th className={headCell}>{t('items.group')}</th>
-                  <th className={headCell}>{t('items.specode')}</th>
-                  <th className={`${headCell} text-right`}>{t('items.stock')}</th>
-                  <th className={`${headCell} right-0 !z-20 w-16`}>
+                  {tableColumns.map((id, index) => {
+                    const column = columns.find((other) => other.id === id);
+
+                    return (
+                      <th
+                        key={id}
+                        className={`${headCell} whitespace-nowrap ${index === 0 ? 'pl-4' : ''} ${
+                          column?.numeric ? 'text-right' : ''
+                        }`}
+                      >
+                        {column?.label ?? t(id === 'photo' ? 'items.photo' : 'items.name')}
+                      </th>
+                    );
+                  })}
+                  <th className={`${headCell} right-0 !z-20 w-16 !py-0 text-right`}>
                     <span className="sr-only">{t('items.actions')}</span>
+                    {columnsControl()}
                   </th>
                 </tr>
               </thead>
@@ -242,28 +325,50 @@ export function ItemsPage() {
                     onClick={openRow(`/items/${item.logicalRef}`)}
                     className="cursor-pointer bg-white hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900"
                   >
-                    <td className={`${cell} pl-4`}>
-                      <Thumbnail item={item} onOpen={showPhotos} />
-                    </td>
-                    <td className={`${cell} tabular-nums`}>{item.code}</td>
-                    <td className={cell}>
-                      <Link
-                        to={`/items/${item.logicalRef}`}
-                        className="font-medium text-slate-900 hover:text-emerald-600 dark:text-slate-100 dark:hover:text-emerald-400"
-                      >
-                        {item.name}
-                      </Link>
-                      {item.isActive ? null : (
-                        <span className="ml-2">
-                          <StatusBadge isActive={false} label={t('items.inactive')} />
-                        </span>
-                      )}
-                    </td>
-                    <td className={cell}>{item.groupCode}</td>
-                    <td className={cell}>{item.specode}</td>
-                    <td className={`${cell} text-right tabular-nums`}>
-                      {number.format(item.generalOnhand)}
-                    </td>
+                    {tableColumns.map((id, index) => {
+                      const edge = index === 0 ? 'pl-4' : '';
+
+                      if (id === 'photo') {
+                        return (
+                          <td key={id} className={`${cell} ${edge}`}>
+                            <Thumbnail item={item} onOpen={showPhotos} />
+                          </td>
+                        );
+                      }
+
+                      if (id === 'name') {
+                        return (
+                          <td key={id} className={`${cell} min-w-48 ${edge}`}>
+                            <Link
+                              to={`/items/${item.logicalRef}`}
+                              className="font-medium text-slate-900 hover:text-emerald-600 dark:text-slate-100 dark:hover:text-emerald-400"
+                            >
+                              {item.name}
+                            </Link>
+                            {item.isActive ? null : (
+                              <span className="ml-2">
+                                <StatusBadge isActive={false} label={t('items.inactive')} />
+                              </span>
+                            )}
+                          </td>
+                        );
+                      }
+
+                      const column = columns.find((other) => other.id === id)!;
+                      const value = column.value(item);
+
+                      return (
+                        <td
+                          key={id}
+                          className={`${cell} ${edge} ${column.numeric ? 'text-right tabular-nums' : ''}`}
+                        >
+                          {value ??
+                            (column.missing ? (
+                              <span className="italic text-slate-400">{column.missing}</span>
+                            ) : null)}
+                        </td>
+                      );
+                    })}
                     <td className={`${cell} sticky right-0 bg-inherit text-right`}>
                       <RowActions
                         item={item}
@@ -301,48 +406,99 @@ export function ItemsPage() {
           setFilterOpen(false);
         }}
       >
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          {t('items.group')}
-          <select
-            value={draft.groupCode}
-            onChange={(event) => setDraft({ ...draft, groupCode: event.target.value })}
-            className="mt-2 h-11 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-base font-normal normal-case tracking-normal text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          >
-            <option value="">{t('items.filterAll')}</option>
-            {/* The chosen group stays listed while the list is still loading. */}
-            {draft.groupCode && !groupsQuery.data ? (
-              <option value={draft.groupCode}>{draft.groupCode}</option>
-            ) : null}
-            {groupsQuery.data?.items.map((group) => (
-              <option key={group.code} value={group.code}>
-                {group.code} ({formatNumber(group.itemCount, locale)})
-              </option>
-            ))}
-          </select>
-        </label>
+        {/* Within a section any ticked value matches; every section with a tick must match. */}
+        <FilterChecklist
+          title={t('items.group')}
+          defaultOpen
+          options={[
+            ...(attributesQuery.data?.ungroupedCount
+              ? [{ value: EMPTY_FILTER_VALUE, count: attributesQuery.data.ungroupedCount }]
+              : []),
+            ...(groupsQuery.data?.items.map((group) => ({
+              value: group.code,
+              count: group.itemCount,
+            })) ?? []),
+          ]}
+          selected={draft.groupCodes}
+          onChange={(groupCodes) => setDraft({ ...draft, groupCodes })}
+        />
 
+        {/* Logo characteristics: only those some card carries, so the list follows Tiger. */}
+        {characteristicsQuery.data?.characteristics.length ? (
+          <div>
+            {characteristicsQuery.data.characteristics.map((entry) => (
+              <FilterChecklist
+                key={entry.characteristicRef}
+                title={entry.name}
+                options={[
+                  ...(entry.emptyCount > 0
+                    ? [{ value: EMPTY_FILTER_VALUE, count: entry.emptyCount }]
+                    : []),
+                  ...entry.values.map((value) => ({
+                    value: `${value.valueRef}:${value.label}`,
+                    label: value.label,
+                    count: value.itemCount,
+                  })),
+                ]}
+                labelOf={(value) => value.slice(value.indexOf(':') + 1)}
+                selected={draft.characteristics[entry.characteristicRef] ?? []}
+                onChange={(values) =>
+                  setDraft({
+                    ...draft,
+                    characteristics: {
+                      ...draft.characteristics,
+                      [entry.characteristicRef]: values,
+                    },
+                  })
+                }
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {/* One choice each: a row of buttons, all the choices in sight. */}
         {FILTER_GROUPS.map((group) => (
           <fieldset key={group.key}>
-            <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <legend className="mb-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
               {t(group.labelKey)}
             </legend>
-            {group.options.map(([value, labelKey]) => (
-              <label
-                key={value}
-                className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300"
-              >
-                <input
-                  type="radio"
-                  name={group.key}
-                  checked={draft[group.key] === value}
-                  onChange={() => setDraft({ ...draft, [group.key]: value })}
-                  className="h-4 w-4 accent-emerald-400"
-                />
-                {t(labelKey)}
-              </label>
-            ))}
+            <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
+              {group.options.map(([value, labelKey]) => (
+                <label key={value} className="flex flex-1 cursor-pointer">
+                  <input
+                    type="radio"
+                    name={group.key}
+                    checked={draft[group.key] === value}
+                    onChange={() => setDraft({ ...draft, [group.key]: value })}
+                    className="peer sr-only"
+                  />
+                  <span className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg px-1 text-center text-xs leading-tight text-slate-600 peer-checked:bg-white peer-checked:font-semibold peer-checked:text-emerald-700 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 dark:text-slate-300 dark:peer-checked:bg-slate-700 dark:peer-checked:text-emerald-300">
+                    {t(labelKey)}
+                  </span>
+                </label>
+              ))}
+            </div>
           </fieldset>
         ))}
+
+        <div>
+          {ITEM_ATTRIBUTE_FIELDS.map((field) => (
+            <FilterChecklist
+              key={field}
+              title={t(ATTRIBUTE_LABELS[field])}
+              options={
+                attributesQuery.data?.[field].map((entry) => ({
+                  value: entry.value,
+                  count: entry.itemCount,
+                })) ?? []
+              }
+              selected={draft.attributes[field] ?? []}
+              onChange={(values) =>
+                setDraft({ ...draft, attributes: { ...draft.attributes, [field]: values } })
+              }
+            />
+          ))}
+        </div>
       </FilterDrawer>
 
       <ItemStocksModal item={stocksOf} onClose={() => setStocksOf(null)} />
@@ -355,6 +511,23 @@ export function ItemsPage() {
       />
       <BarcodeScanner />
     </AppShell>
+  );
+}
+
+/** The chosen facts under the name on a phone card. */
+function CardFacts({ item, columns }: { item: Item; columns: ItemColumn[] }) {
+  return (
+    <span className="block text-xs text-slate-500 dark:text-slate-400">
+      {columns
+        .flatMap((column) => {
+          const value = column.value(item) ?? column.missing;
+
+          // The code says what it is; everything else carries its name.
+          if (!value) return [];
+          return [column.id === 'code' ? value : `${column.label}: ${value}`];
+        })
+        .join(' · ')}
+    </span>
   );
 }
 

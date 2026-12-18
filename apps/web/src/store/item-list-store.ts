@@ -1,18 +1,26 @@
 import { create } from 'zustand';
 
+import type { ItemAttributeField } from '../types/api';
+
 import { useAuthStore } from './auth-store';
 
 /** Filters of the item list, applied from the filter drawer. */
 export interface ItemFilters {
   /** Empty: every group. */
-  groupCode: string;
+  groupCodes: string[];
+  /** Ticked special code values; a missing field is not filtered. */
+  attributes: Partial<Record<ItemAttributeField, string[]>>;
+  /** Ticked Logo characteristic values per characteristic, each as `valueRef:label`. */
+  characteristics: Record<number, string[]>;
   stock: 'all' | 'with' | 'without';
   photo: 'all' | 'with' | 'without';
   status: 'all' | 'active' | 'inactive';
 }
 
 export const EMPTY_ITEM_FILTERS: ItemFilters = {
-  groupCode: '',
+  groupCodes: [],
+  attributes: {},
+  characteristics: {},
   stock: 'all',
   photo: 'all',
   status: 'all',

@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { logout as logoutRequest } from '../api/auth';
 import { useTranslation } from '../i18n/locale-store';
 import { useCan } from '../lib/permissions';
+import { useSearchShortcut } from '../lib/use-search-shortcut';
 import { useAuthStore } from '../store/auth-store';
 import type { RecordInfoTarget } from '../store/record-info-store';
 import { BRAND_NAME, BrandMark } from './BrandLogo';
@@ -39,6 +40,7 @@ export function AppShell({
   fillHeight = false,
   recordInfo,
 }: AppShellProps) {
+  useSearchShortcut();
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
@@ -59,7 +61,9 @@ export function AppShell({
     { to: '/my-kpi', label: t('appShell.navMyKpi') },
     // The item catalogue is open to everyone signed in (ADR-079).
     { to: '/items', label: t('appShell.navItems') },
-    ...(canStoreDashboard ? [{ to: '/store-dashboard', label: t('appShell.navStoreDashboard') }] : []),
+    ...(canStoreDashboard
+      ? [{ to: '/store-dashboard', label: t('appShell.navStoreDashboard') }]
+      : []),
     ...(canEmployees ? [{ to: '/employees', label: t('appShell.navEmployees') }] : []),
     // Everyone signed in: the list shows only the accounts the viewer may see (ADR-077).
     { to: '/social-accounts', label: t('appShell.navSocialAccounts') },
@@ -345,7 +349,9 @@ export function AppShell({
           }`}
         >
           {breadcrumbs || recordInfo ? (
-            <div className={`${fillHeight ? 'mb-1' : 'mb-4'} flex items-start gap-2 ${fullWidth ? 'px-4' : ''}`}>
+            <div
+              className={`${fillHeight ? 'mb-1' : 'mb-4'} flex items-start gap-2 ${fullWidth ? 'px-4' : ''}`}
+            >
               <div className="min-w-0 flex-1">
                 {breadcrumbs ? <Breadcrumb items={breadcrumbs} /> : null}
               </div>

@@ -236,7 +236,13 @@ for (const check of CHECKS) {
     n += 1;
     const filename = check.file + '_' + reportDate + '.xlsx';
     const buf = await buildWorkbook(check, prepared);
-    binary['file' + n] = await this.helpers.prepareBinaryData(buf, filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    // task runner'da `this.helpers` yoktur (execution 96 hatası); binary elle kurulur.
+    binary['file' + n] = {
+      data: buf.toString('base64'),
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      fileName: filename,
+      fileExtension: 'xlsx',
+    };
     attachmentNames.push(filename);
     s.file = filename;
   }

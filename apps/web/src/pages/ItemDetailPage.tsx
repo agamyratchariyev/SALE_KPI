@@ -12,6 +12,7 @@ import {
   updateItemImage,
 } from '../api/items';
 import { AppShell } from '../components/AppShell';
+import { ItemCharacteristicList } from '../components/ItemCharacteristicList';
 import { BarcodeScanner } from '../components/BarcodeScanner';
 import { ImageCropper } from '../components/ImageCropper';
 import { NoPhoto, ProgressiveImage } from '../components/ItemImage';
@@ -138,10 +139,10 @@ export function ItemDetailPage() {
       ) : (
         <div className="flex flex-col gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{item.name}</h2>
-            {item.isActive ? null : (
-              <p className="text-sm text-slate-500">{t('items.inactive')}</p>
-            )}
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+              {item.name}
+            </h2>
+            {item.isActive ? null : <p className="text-sm text-slate-500">{t('items.inactive')}</p>}
           </div>
 
           <div className="flex gap-1 border-b border-slate-200 dark:border-slate-800">
@@ -181,6 +182,8 @@ export function ItemDetailPage() {
                   </div>
                 ))}
               </dl>
+
+              <ItemCharacteristicList item={item} />
 
               <section className="flex flex-col gap-2">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -400,11 +403,7 @@ export function ItemDetailPage() {
       </Modal>
 
       <ItemPhotoViewer
-        target={
-          viewing !== null && item
-            ? { itemRef, name: item.name, fileId: viewing }
-            : null
-        }
+        target={viewing !== null && item ? { itemRef, name: item.name, fileId: viewing } : null}
         onClose={() => setViewing(null)}
       />
       <BarcodeScanner />

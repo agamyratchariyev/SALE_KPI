@@ -58,7 +58,12 @@ const REQUIRED_OBJECTS = [
   { name: 'dbo.items', type: 'V' },
   { name: 'dbo.item_warehouse_stocks', type: 'V' },
   { name: 'dbo.item_barcodes', type: 'V' },
+  { name: 'dbo.tiger_charasgn', type: 'SN' },
+  { name: 'dbo.tiger_charcode', type: 'SN' },
+  { name: 'dbo.tiger_charval', type: 'SN' },
+  { name: 'dbo.item_characteristics', type: 'V' },
   { name: 'dbo.item_images', type: 'U' },
+  { name: 'dbo.employee_preferences', type: 'U' },
   { name: 'dbo.stores', type: 'V' },
   { name: 'dbo.erp_employees', type: 'V' },
   // KPI report views with their Tiger synonyms and helpers (ADR-038).

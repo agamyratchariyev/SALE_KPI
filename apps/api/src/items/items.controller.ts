@@ -39,8 +39,10 @@ import { PermissionsGuard } from '../employee-accesses/permissions.guard.js';
 import { RequirePermission } from '../employee-accesses/require-permission.decorator.js';
 import { BarcodeQueryDto } from './dto/barcode-query.dto.js';
 import { CreateItemImageDto, UpdateItemImageDto } from './dto/item-image.dto.js';
-import { ListItemsQueryDto } from './dto/list-items-query.dto.js';
+import { ItemAttributesQueryDto, ListItemsQueryDto } from './dto/list-items-query.dto.js';
 import {
+  ItemAttributesResponse,
+  ItemCharacteristicsResponse,
   ItemBarcodeLookupResponse,
   ItemDetailResponse,
   ItemListResponse,
@@ -76,6 +78,21 @@ export class ItemsController {
   @ApiOkResponse({ type: ItemListResponse })
   list(@Query() query: ListItemsQueryDto): Promise<ItemListResponse> {
     return this.itemsService.list(query);
+  }
+
+  // Declared before ':itemRef', like "barcode" below.
+  @Get('characteristics')
+  @ApiOperation({ summary: 'Kartlara atanmış Logo özellikleri ve kullanılan değerleri.' })
+  @ApiOkResponse({ type: ItemCharacteristicsResponse })
+  characteristics(@Query() query: ItemAttributesQueryDto): Promise<ItemCharacteristicsResponse> {
+    return this.itemsService.characteristics(query);
+  }
+
+  @Get('attributes')
+  @ApiOperation({ summary: 'Kartlarda kullanılan özel kod değerleri (süzgeç seçenekleri).' })
+  @ApiOkResponse({ type: ItemAttributesResponse })
+  attributes(@Query() query: ItemAttributesQueryDto): Promise<ItemAttributesResponse> {
+    return this.itemsService.attributes(query);
   }
 
   // Declared before ':itemRef', which would otherwise take "barcode" for a reference.

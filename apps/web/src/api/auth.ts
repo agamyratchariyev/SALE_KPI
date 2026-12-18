@@ -1,5 +1,6 @@
 import { apiFetch } from '../lib/api-client';
 import { getDeviceId } from '../lib/device-id';
+import type { TableId } from '../store/table-columns-store';
 import type { AuthResponse, CurrentEmployeeResponse } from '../types/api';
 
 export interface LoginInput {
@@ -60,4 +61,9 @@ export function revokeDevice(id: string): Promise<void> {
 
 export function logoutAll(): Promise<void> {
   return apiFetch<void>('/auth/logout-all', { method: 'POST' });
+}
+
+/** A table's columns and their order, kept with the signed-in person. */
+export function saveTableColumns(table: TableId, columns: string[]): Promise<void> {
+  return apiFetch<void>(`/auth/me/table-columns/${table}`, { method: 'PUT', body: { columns } });
 }

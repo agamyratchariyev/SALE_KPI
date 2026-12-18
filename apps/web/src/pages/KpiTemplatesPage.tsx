@@ -1,6 +1,8 @@
 import { useCan } from '../lib/permissions';
+import { ColumnsControl } from '../components/ColumnsControl';
+import { useTableColumns, type ColumnChoice } from '../lib/use-table-columns';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import {
@@ -17,7 +19,7 @@ import { SelectCheckbox } from '../components/SelectCheckbox';
 import { StatusBadge } from '../components/StatusBadge';
 import { describeTargetChange } from '../components/TargetChange';
 import { localizeApiError } from '../i18n/api-errors';
-import { formatNumber } from '../i18n/formatters';
+import { formatDateTime, formatNumber } from '../i18n/formatters';
 import { useTranslation, type Translate } from '../i18n/locale-store';
 import { ApiError } from '../lib/api-client';
 import { isBulkBarVisible, type BulkNotice } from '../lib/bulk';
@@ -162,6 +164,8 @@ function TemplateCard({
   );
 }
 
+const TEMPLATE_DEFAULTS = ['name', 'description', 'kpis', 'weight', 'plans', 'status'];
+
 export function KpiTemplatesPage() {
   const { t, locale } = useTranslation();
   const canCreate = useCan('kpi', 'create');
@@ -288,15 +292,19 @@ export function KpiTemplatesPage() {
   const withCount = (label: string, count: number) =>
     count === selectedTemplates.length ? label : `${label} (${formatNumber(count, locale)})`;
   const bulkActions: BulkAction[] = [
-    ...(canCreate ? [{
-      key: 'copy',
-      label: t('kpiTemplates.bulkCopy'),
-      tone: 'neutral' as const,
-      onClick: () => {
-        setNotice(null);
-        setCopyTargets(selectedTemplates);
-      },
-    }] : []),
+    ...(canCreate
+      ? [
+          {
+            key: 'copy',
+            label: t('kpiTemplates.bulkCopy'),
+            tone: 'neutral' as const,
+            onClick: () => {
+              setNotice(null);
+              setCopyTargets(selectedTemplates);
+            },
+          },
+        ]
+      : []),
     ...(canUpdate && toActivate.length > 0
       ? [
           {
@@ -317,14 +325,19 @@ export function KpiTemplatesPage() {
           },
         ]
       : []),
-    ...(canDelete ? [{
-      key: 'delete',
-      label: t('kpiTemplates.bulkDelete'),
-      tone: 'danger' as const,
-      onClick: () => void runBulk('delete', selectedTemplates),
-    }] : []),
+    ...(canDelete
+      ? [
+          {
+            key: 'delete',
+            label: t('kpiTemplates.bulkDelete'),
+            tone: 'danger' as const,
+            onClick: () => void runBulk('delete', selectedTemplates),
+          },
+        ]
+      : []),
   ];
-  const bulkBarVisible = isBulkBarVisible(selectedTemplates.length, notice) && bulkActions.length > 0;
+  const bulkBarVisible =
+    isBulkBarVisible(selectedTemplates.length, notice) && bulkActions.length > 0;
 
   const selectAllProps = {
     checked: allSelected,
@@ -357,6 +370,62 @@ export function KpiTemplatesPage() {
 
   const isFiltered = Boolean(search) || status !== 'all';
   const hasNoResults = !templatesQuery.isLoading && templates.length === 0;
+
+  const date = (value: string) => (
+    <span className="whitespace-nowrap">{formatDateTime(value, locale)}</span>
+  );
+  const choices: (ColumnChoice & {
+    numeric?: boolean;
+    cell: (template: KpiTemplateSummary) => ReactNode;
+  })[] = [
+    {
+      id: 'name',
+      label: t('kpiTemplates.columnName'),
+      required: true,
+      cell: (template) => (
+        <Link
+          to={`/kpi-templates/${template.id}`}
+          className="text-sm font-medium text-slate-900 dark:text-slate-100"
+        >
+          {template.name}
+        </Link>
+      ),
+    },
+    {
+      id: 'description',
+      label: t('kpiTemplates.columnDescription'),
+      cell: (template) => (
+        <span className="block max-w-md truncate text-slate-500 dark:text-slate-400">
+          {template.description ?? '—'}
+        </span>
+      ),
+    },
+    {
+      id: 'kpis',
+      label: t('kpiTemplates.columnKpis'),
+      numeric: true,
+      cell: (template) => formatNumber(template.itemCount, locale),
+    },
+    {
+      id: 'weight',
+      label: t('kpiTemplates.columnWeight'),
+      numeric: true,
+      cell: (template) => `${formatNumber(template.totalWeight, locale)}%`,
+    },
+    {
+      id: 'plans',
+      label: t('kpiTemplates.columnPlans'),
+      cell: (template) => <TemplateUsage template={template} />,
+    },
+    {
+      id: 'status',
+      label: t('kpiTemplates.columnStatus'),
+      cell: (template) => <TemplateStatus isActive={template.isActive} />,
+    },
+    { id: 'createdAt', label: t('common.createdAt'), cell: (template) => date(template.createdAt) },
+    { id: 'updatedAt', label: t('common.updatedAt'), cell: (template) => date(template.updatedAt) },
+  ];
+  const shown = useTableColumns('kpi_templates', choices, TEMPLATE_DEFAULTS);
 
   return (
     <AppShell
@@ -453,18 +522,21 @@ export function KpiTemplatesPage() {
                   <th className="w-12 py-0 pl-2 font-medium">
                     <SelectCheckbox {...selectAllProps} />
                   </th>
-                  <th className="py-2 pr-3 font-medium">{t('kpiTemplates.columnName')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('kpiTemplates.columnDescription')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">
-                    {t('kpiTemplates.columnKpis')}
-                  </th>
-                  <th className="py-2 pr-3 text-right font-medium">
-                    {t('kpiTemplates.columnWeight')}
-                  </th>
-                  <th className="py-2 pr-3 font-medium">{t('kpiTemplates.columnPlans')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('kpiTemplates.columnStatus')}</th>
-                  <th className="py-2 pr-4">
+                  {shown.map((column) => (
+                    <th
+                      key={column.id}
+                      className={`whitespace-nowrap py-2 pr-3 font-medium ${column.numeric ? 'text-right' : ''}`}
+                    >
+                      {column.label}
+                    </th>
+                  ))}
+                  <th className="py-2 pr-4 text-right">
                     <span className="sr-only">{t('kpiTemplates.columnActions')}</span>
+                    <ColumnsControl
+                      table="kpi_templates"
+                      columns={choices}
+                      defaults={TEMPLATE_DEFAULTS}
+                    />
                   </th>
                 </tr>
               </thead>
@@ -486,31 +558,16 @@ export function KpiTemplatesPage() {
                         label={t('common.selectItem', { name: template.name })}
                       />
                     </td>
-                    <td className="py-2.5 pr-3">
-                      <Link
-                        to={`/kpi-templates/${template.id}`}
-                        className="text-sm font-medium text-slate-900 dark:text-slate-100"
+                    {shown.map((column) => (
+                      <td
+                        key={column.id}
+                        className={`py-2.5 pr-3 text-sm text-slate-700 dark:text-slate-300 ${
+                          column.numeric ? 'text-right tabular-nums' : ''
+                        }`}
                       >
-                        {template.name}
-                      </Link>
-                    </td>
-                    <td className="max-w-md py-2.5 pr-3">
-                      <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
-                        {template.description ?? '—'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3 text-right text-sm tabular-nums text-slate-700 dark:text-slate-300">
-                      {formatNumber(template.itemCount, locale)}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right text-sm tabular-nums text-slate-700 dark:text-slate-300">
-                      {formatNumber(template.totalWeight, locale)}%
-                    </td>
-                    <td className="py-0 pr-3">
-                      <TemplateUsage template={template} />
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <TemplateStatus isActive={template.isActive} />
-                    </td>
+                        {column.cell(template)}
+                      </td>
+                    ))}
                     <td className="py-2.5 pr-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <RecordInfoButton

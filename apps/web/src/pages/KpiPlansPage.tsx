@@ -1,6 +1,8 @@
 import { useCan } from '../lib/permissions';
+import { ColumnsControl } from '../components/ColumnsControl';
+import { useTableColumns, type ColumnChoice } from '../lib/use-table-columns';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { listEmployees } from '../api/employees';
@@ -35,7 +37,7 @@ import { RecordInfoButton } from '../components/RecordInfo';
 import { SelectCheckbox } from '../components/SelectCheckbox';
 import { describeTargetChange } from '../components/TargetChange';
 import { localizeApiError } from '../i18n/api-errors';
-import { formatDate, formatNumber } from '../i18n/formatters';
+import { formatDateTime, formatDate, formatNumber } from '../i18n/formatters';
 import { useTranslation, type Translate, type TranslationKey } from '../i18n/locale-store';
 import type { Locale } from '../i18n/translations';
 import { ApiError } from '../lib/api-client';
@@ -597,14 +599,14 @@ function PeriodPanel({
           ))}
         </select>
         {canCreate ? (
-        <button
-          type="button"
-          onClick={onNewPeriod}
-          className="inline-flex h-11 flex-shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          <PlusIcon className="h-4 w-4" />
-          {t('kpiPlans.newPeriod')}
-        </button>
+          <button
+            type="button"
+            onClick={onNewPeriod}
+            className="inline-flex h-11 flex-shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <PlusIcon className="h-4 w-4" />
+            {t('kpiPlans.newPeriod')}
+          </button>
         ) : null}
       </div>
 
@@ -654,14 +656,14 @@ function PeriodPanel({
           {isOpen ? (
             <>
               {canUpdate ? (
-              <button
-                type="button"
-                onClick={onCalculate}
-                disabled={calculating || period.assignmentCount === 0}
-                className="h-11 grow rounded-lg border border-emerald-400/60 px-4 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-400/10 disabled:opacity-40 sm:grow-0 dark:text-emerald-400"
-              >
-                {calculating ? t('kpiPlans.calculatingAll') : t('kpiPlans.calculateAll')}
-              </button>
+                <button
+                  type="button"
+                  onClick={onCalculate}
+                  disabled={calculating || period.assignmentCount === 0}
+                  className="h-11 grow rounded-lg border border-emerald-400/60 px-4 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-400/10 disabled:opacity-40 sm:grow-0 dark:text-emerald-400"
+                >
+                  {calculating ? t('kpiPlans.calculatingAll') : t('kpiPlans.calculateAll')}
+                </button>
               ) : null}
               {canCopy ? (
                 <button
@@ -673,18 +675,17 @@ function PeriodPanel({
                 </button>
               ) : null}
               {canUpdate ? (
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={closing}
-                className="h-11 grow rounded-lg border border-red-300 px-4 text-sm font-medium text-red-600 transition hover:bg-red-500/10 disabled:opacity-40 sm:ml-auto sm:grow-0 dark:border-red-500/40 dark:text-red-400"
-              >
-                {t('kpiPlans.closePeriod')}
-              </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={closing}
+                  className="h-11 grow rounded-lg border border-red-300 px-4 text-sm font-medium text-red-600 transition hover:bg-red-500/10 disabled:opacity-40 sm:ml-auto sm:grow-0 dark:border-red-500/40 dark:text-red-400"
+                >
+                  {t('kpiPlans.closePeriod')}
+                </button>
               ) : null}
             </>
-          ) : (
-            canUpdate ? (
+          ) : canUpdate ? (
             <button
               type="button"
               onClick={onReopen}
@@ -693,13 +694,14 @@ function PeriodPanel({
             >
               {t('kpiPlans.reopenPeriod')}
             </button>
-            ) : null
-          )}
+          ) : null}
         </div>
       ) : null}
     </section>
   );
 }
+
+const PLAN_DEFAULTS = ['employee', 'targets', 'score', 'payable'];
 
 export function KpiPlansPage() {
   const openRow = useRowLink();
@@ -1029,6 +1031,112 @@ export function KpiPlansPage() {
   // The pay summary has a column beside the period card once the month has plans.
   const summaryColumn = (period?.assignmentCount ?? 0) > 0;
 
+  const amount = (value: number | null | undefined, currency: string | undefined) =>
+    value === null || value === undefined || !currency ? (
+      '—'
+    ) : (
+      <SecretAmount value={value} currency={currency as KpiPlanSalary['currency']} />
+    );
+  const choices: (ColumnChoice & {
+    numeric?: boolean;
+    cell: (plan: KpiPlanSummary) => ReactNode;
+  })[] = [
+    {
+      id: 'employee',
+      label: t('kpiPlans.columnEmployee'),
+      required: true,
+      cell: (plan) => (
+        <div className="flex items-center gap-1.5">
+          <EmployeeAvatarButton
+            person={plan.employee}
+            avatarPath={plan.employee.avatarUrl}
+            onOpenCard={() => setCardEmployeeId(plan.employee.id)}
+            avatarClassName="h-9 w-9 text-xs"
+          />
+          <div className="min-w-0">
+            <Link
+              to={`/kpi-plans/${plan.id}`}
+              className="text-sm font-medium text-slate-900 dark:text-slate-100"
+            >
+              {employeeName(plan.employee)}
+            </Link>
+            <span className="block text-xs text-slate-500 dark:text-slate-400">
+              @{plan.employee.username}
+              {plan.employee.jobTitle ? ` · ${plan.employee.jobTitle}` : ''}
+            </span>
+            <span className="block text-xs text-slate-600 dark:text-slate-300">
+              {plan.templateName}
+            </span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: 'targets',
+      label: t('kpiPlans.columnTargets'),
+      numeric: true,
+      cell: (plan) => (
+        <span
+          className={`whitespace-nowrap ${
+            plan.targetCount < plan.itemCount ? 'text-amber-600 dark:text-amber-400' : ''
+          }`}
+        >
+          {t('kpiPlans.targetProgress', {
+            done: formatNumber(plan.targetCount, locale),
+            total: formatNumber(plan.itemCount, locale),
+          })}
+        </span>
+      ),
+    },
+    {
+      id: 'score',
+      label: t('kpiPlans.columnScore'),
+      numeric: true,
+      cell: (plan) =>
+        plan.totalScore === null ? (
+          <span className="text-slate-400 dark:text-slate-500">{t('kpiPlans.noScore')}</span>
+        ) : (
+          <PlanScoreMeter
+            score={plan.totalScore}
+            name={employeeName(plan.employee)}
+            compact
+            className="ml-auto w-28 xl:w-36"
+          />
+        ),
+    },
+    {
+      id: 'payable',
+      label: t('kpiPlans.salaryPayable'),
+      numeric: true,
+      cell: (plan) => <PlanSalaryCell salary={plan.salary} />,
+    },
+    {
+      id: 'fixed',
+      label: t('kpiPlans.salaryFixed'),
+      numeric: true,
+      cell: (plan) => amount(plan.salary?.fixedAmount, plan.salary?.currency),
+    },
+    {
+      id: 'kpiPart',
+      label: t('kpiPlans.salaryKpi'),
+      numeric: true,
+      cell: (plan) => amount(plan.salary?.kpiEarned, plan.salary?.currency),
+    },
+    {
+      id: 'calculatedAt',
+      label: t('common.calculatedAt'),
+      cell: (plan) =>
+        plan.scoreCalculatedAt ? (
+          <span className="whitespace-nowrap">
+            {formatDateTime(plan.scoreCalculatedAt, locale)}
+          </span>
+        ) : (
+          '—'
+        ),
+    },
+  ];
+  const shown = useTableColumns('kpi_plans', choices, PLAN_DEFAULTS);
+
   return (
     <AppShell
       title={t('kpiPlans.title')}
@@ -1055,14 +1163,14 @@ export function KpiPlansPage() {
               {t('kpiPlans.emptyPeriods')}
             </p>
             {canCreate ? (
-            <button
-              type="button"
-              onClick={() => setNewPeriodOpen(true)}
-              className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-lg bg-emerald-400 px-4 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
-            >
-              <PlusIcon className="h-4 w-4" />
-              {t('kpiPlans.newPeriod')}
-            </button>
+              <button
+                type="button"
+                onClick={() => setNewPeriodOpen(true)}
+                className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-lg bg-emerald-400 px-4 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+              >
+                <PlusIcon className="h-4 w-4" />
+                {t('kpiPlans.newPeriod')}
+              </button>
             ) : null}
           </div>
         ) : null}
@@ -1203,18 +1311,23 @@ export function KpiPlansPage() {
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="border-y border-slate-200 bg-slate-50/60 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-900/40">
-                    <th className="py-2 pl-4 pr-3 font-medium">{t('kpiPlans.columnEmployee')}</th>
-                    <th className="py-2 pr-3 text-right font-medium">
-                      {t('kpiPlans.columnTargets')}
-                    </th>
-                    <th className="py-2 pr-3 text-right font-medium">
-                      {t('kpiPlans.columnScore')}
-                    </th>
-                    <th className="py-2 pr-3 text-right font-medium">
-                      {t('kpiPlans.salaryPayable')}
-                    </th>
-                    <th className="py-2 pr-4">
+                    {shown.map((column, index) => (
+                      <th
+                        key={column.id}
+                        className={`whitespace-nowrap py-2 pr-3 font-medium ${index === 0 ? 'pl-4' : ''} ${
+                          column.numeric ? 'text-right' : ''
+                        }`}
+                      >
+                        {column.label}
+                      </th>
+                    ))}
+                    <th className="py-2 pr-4 text-right">
                       <span className="sr-only">{t('kpiPlans.columnActions')}</span>
+                      <ColumnsControl
+                        table="kpi_plans"
+                        columns={choices}
+                        defaults={PLAN_DEFAULTS}
+                      />
                     </th>
                   </tr>
                 </thead>
@@ -1225,58 +1338,16 @@ export function KpiPlansPage() {
                       onClick={openRow(`/kpi-plans/${plan.id}`)}
                       className="cursor-pointer border-b border-slate-100 transition last:border-0 hover:bg-slate-50 dark:border-slate-800/70 dark:hover:bg-slate-900"
                     >
-                      <td className="py-1.5 pl-2 pr-3">
-                        <div className="flex items-center gap-1.5">
-                          <EmployeeAvatarButton
-                            person={plan.employee}
-                            avatarPath={plan.employee.avatarUrl}
-                            onOpenCard={() => setCardEmployeeId(plan.employee.id)}
-                            avatarClassName="h-9 w-9 text-xs"
-                          />
-                          <div className="min-w-0">
-                            <Link
-                              to={`/kpi-plans/${plan.id}`}
-                              className="text-sm font-medium text-slate-900 dark:text-slate-100"
-                            >
-                              {employeeName(plan.employee)}
-                            </Link>
-                            <span className="block text-xs text-slate-500 dark:text-slate-400">
-                              @{plan.employee.username}
-                              {plan.employee.jobTitle ? ` · ${plan.employee.jobTitle}` : ''}
-                            </span>
-                            <span className="block text-xs text-slate-600 dark:text-slate-300">
-                              {plan.templateName}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-                      <td
-                        className={`whitespace-nowrap py-2.5 pr-3 text-right text-sm tabular-nums ${
-                          plan.targetCount < plan.itemCount
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {t('kpiPlans.targetProgress', {
-                          done: formatNumber(plan.targetCount, locale),
-                          total: formatNumber(plan.itemCount, locale),
-                        })}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right text-sm text-slate-400 dark:text-slate-500">
-                        {plan.totalScore === null ? (
-                          t('kpiPlans.noScore')
-                        ) : (
-                          <PlanScoreMeter
-                            score={plan.totalScore}
-                            name={employeeName(plan.employee)}
-                            compact
-                            className="ml-auto w-28 xl:w-36"
-                          />
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right">
-                        <PlanSalaryCell salary={plan.salary} />
-                      </td>
+                      {shown.map((column, index) => (
+                        <td
+                          key={column.id}
+                          className={`py-2 pr-3 text-sm text-slate-700 dark:text-slate-300 ${
+                            index === 0 ? 'pl-2' : ''
+                          } ${column.numeric ? 'text-right tabular-nums' : ''}`}
+                        >
+                          {column.cell(plan)}
+                        </td>
+                      ))}
                       <td className="py-2.5 pr-4 text-right">
                         <div className="flex items-center justify-end gap-1">
                           {isOpenPeriod && canDelete ? (
@@ -1308,14 +1379,14 @@ export function KpiPlansPage() {
 
         {period && isOpenPeriod ? (
           canCreate ? (
-          <button
-            type="button"
-            onClick={() => setAssignOpen(true)}
-            className="fixed bottom-6 right-6 z-30 inline-flex h-14 items-center gap-2 rounded-full bg-emerald-400 pl-4 pr-5 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-300 active:scale-95"
-          >
-            <PlusIcon className="h-6 w-6" />
-            {t('kpiPlans.assign')}
-          </button>
+            <button
+              type="button"
+              onClick={() => setAssignOpen(true)}
+              className="fixed bottom-6 right-6 z-30 inline-flex h-14 items-center gap-2 rounded-full bg-emerald-400 pl-4 pr-5 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-300 active:scale-95"
+            >
+              <PlusIcon className="h-6 w-6" />
+              {t('kpiPlans.assign')}
+            </button>
           ) : null
         ) : null}
 
@@ -1447,14 +1518,14 @@ function NewPeriodDrawer({
         </FormField>
 
         {canCreate ? (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => onSubmit(year, month)}
-          className="h-12 rounded-xl bg-emerald-400 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:opacity-60"
-        >
-          {t('kpiPlans.open')}
-        </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => onSubmit(year, month)}
+            className="h-12 rounded-xl bg-emerald-400 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:opacity-60"
+          >
+            {t('kpiPlans.open')}
+          </button>
         ) : null}
       </div>
     </Drawer>
@@ -1601,14 +1672,14 @@ function AssignDrawer({
         </div>
 
         {canCreate ? (
-        <button
-          type="button"
-          disabled={!canSubmit}
-          onClick={() => assignMutation.mutate()}
-          className="mt-auto h-12 rounded-xl bg-emerald-400 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:opacity-40"
-        >
-          {t('kpiPlans.assignSubmit')}
-        </button>
+          <button
+            type="button"
+            disabled={!canSubmit}
+            onClick={() => assignMutation.mutate()}
+            className="mt-auto h-12 rounded-xl bg-emerald-400 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:opacity-40"
+          >
+            {t('kpiPlans.assignSubmit')}
+          </button>
         ) : null}
       </div>
     </Drawer>

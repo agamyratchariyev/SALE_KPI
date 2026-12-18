@@ -16,7 +16,18 @@ export class ItemImageResponse {
   isMain: boolean;
 }
 
+export class ItemCharacteristicAssignment {
+  @ApiProperty({ type: Number })
+  characteristicRef: number;
+
+  @ApiProperty({ type: String, description: 'Karta yazılı değer(ler), virgülle.' })
+  label: string;
+}
+
 export class ItemResponse {
+  @ApiProperty({ type: () => [ItemCharacteristicAssignment] })
+  characteristics: ItemCharacteristicAssignment[];
+
   @ApiProperty({ type: Number, description: 'Tiger ITEMS.LOGICALREF.' })
   logicalRef: number;
 
@@ -101,4 +112,62 @@ export class ItemStocksResponse {
 
   @ApiProperty({ type: () => [ItemWarehouseStockResponse] })
   warehouses: ItemWarehouseStockResponse[];
+}
+
+export class ItemAttributeValue {
+  @ApiProperty({ type: String })
+  value: string;
+
+  @ApiProperty({ type: Number, description: 'Bu değeri taşıyan kart sayısı.' })
+  itemCount: number;
+}
+
+export class ItemAttributesResponse {
+  @ApiProperty({ type: Number, description: 'Grubu boş kart sayısı.' })
+  ungroupedCount: number;
+
+  @ApiProperty({ type: () => [ItemAttributeValue] })
+  specode: ItemAttributeValue[];
+
+  @ApiProperty({ type: () => [ItemAttributeValue] })
+  specode2: ItemAttributeValue[];
+
+  @ApiProperty({ type: () => [ItemAttributeValue] })
+  specode3: ItemAttributeValue[];
+
+  @ApiProperty({ type: () => [ItemAttributeValue] })
+  specode4: ItemAttributeValue[];
+
+  @ApiProperty({ type: () => [ItemAttributeValue] })
+  specode5: ItemAttributeValue[];
+}
+
+export class ItemCharacteristicValue {
+  @ApiProperty({ type: Number })
+  valueRef: number;
+
+  @ApiProperty({ type: String, description: 'Değerin adı; boşsa kodu.' })
+  label: string;
+
+  @ApiProperty({ type: Number })
+  itemCount: number;
+}
+
+export class ItemCharacteristic {
+  @ApiProperty({ type: Number })
+  characteristicRef: number;
+
+  @ApiProperty({ type: String, description: 'Logo özellik adı; boşsa kodu.' })
+  name: string;
+
+  @ApiProperty({ type: Number, description: 'Bu özelliği boş kart sayısı.' })
+  emptyCount: number;
+
+  @ApiProperty({ type: () => [ItemCharacteristicValue] })
+  values: ItemCharacteristicValue[];
+}
+
+export class ItemCharacteristicsResponse {
+  @ApiProperty({ type: () => [ItemCharacteristic] })
+  characteristics: ItemCharacteristic[];
 }

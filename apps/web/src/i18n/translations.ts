@@ -27,6 +27,16 @@ export const LOCALE_LABELS: Record<Locale, string> = {
 
 interface TranslationShape {
   common: {
+    search: string;
+    columns: string;
+    columnsReset: string;
+    columnsMove: string;
+    erpCode: string;
+    createdAt: string;
+    updatedAt: string;
+    calculatedAt: string;
+    columnsNotSaved: string;
+    blank: string;
     showPassword: string;
     hidePassword: string;
     close: string;
@@ -88,6 +98,7 @@ interface TranslationShape {
     sortStockDesc: string;
     sortStockAsc: string;
     sortNewest: string;
+    notSelected: string;
     filterAll: string;
     filterInStock: string;
     filterNoStock: string;
@@ -1121,6 +1132,17 @@ interface TranslationShape {
 export const translations: Record<Locale, TranslationShape> = {
   tr: {
     common: {
+      search: 'Ara',
+      erpCode: 'ERP kodu',
+      createdAt: 'Oluşturulma',
+      updatedAt: 'Güncellenme',
+      calculatedAt: 'Hesaplanma',
+      columns: 'Sütunlar',
+      columnsReset: 'Varsayılana dön',
+      columnsMove: 'Sırayı değiştir',
+      columnsNotSaved:
+        'Kaydedilemedi. Seçim yalnız bu cihazda duruyor; kapatmak için yeniden kapatın.',
+      blank: 'Boş',
       showPassword: 'Parolayı göster',
       hidePassword: 'Parolayı gizle',
       close: 'Kapat',
@@ -1183,6 +1205,7 @@ export const translations: Record<Locale, TranslationShape> = {
       sortStockDesc: 'Stok: çoktan aza',
       sortStockAsc: 'Stok: azdan çoğa',
       sortNewest: 'En yeni',
+      notSelected: 'Seçili değil',
       filterAll: 'Tümü',
       filterInStock: 'Stokta var',
       filterNoStock: 'Stokta yok',
@@ -1212,7 +1235,7 @@ export const translations: Record<Locale, TranslationShape> = {
       name: 'Ad',
       name2: 'İkinci ad',
       group: 'Grup',
-      specode: 'Özel kod',
+      specode: 'Özel kod 1',
       specode2: 'Özel kod 2',
       specode3: 'Özel kod 3',
       specode4: 'Özel kod 4',
@@ -2293,6 +2316,17 @@ export const translations: Record<Locale, TranslationShape> = {
   },
   en: {
     common: {
+      search: 'Search',
+      erpCode: 'ERP code',
+      createdAt: 'Created',
+      updatedAt: 'Updated',
+      calculatedAt: 'Calculated',
+      columns: 'Columns',
+      columnsReset: 'Reset to default',
+      columnsMove: 'Change order',
+      columnsNotSaved:
+        'Could not save. The choice stays on this device only; close again to leave.',
+      blank: 'Empty',
       showPassword: 'Show password',
       hidePassword: 'Hide password',
       close: 'Close',
@@ -2355,6 +2389,7 @@ export const translations: Record<Locale, TranslationShape> = {
       sortStockDesc: 'Stock: high to low',
       sortStockAsc: 'Stock: low to high',
       sortNewest: 'Newest',
+      notSelected: 'Not selected',
       filterAll: 'All',
       filterInStock: 'In stock',
       filterNoStock: 'Out of stock',
@@ -2384,7 +2419,7 @@ export const translations: Record<Locale, TranslationShape> = {
       name: 'Name',
       name2: 'Second name',
       group: 'Group',
-      specode: 'Special code',
+      specode: 'Special code 1',
       specode2: 'Special code 2',
       specode3: 'Special code 3',
       specode4: 'Special code 4',
@@ -3464,6 +3499,17 @@ export const translations: Record<Locale, TranslationShape> = {
   },
   ru: {
     common: {
+      search: 'Поиск',
+      erpCode: 'Код ERP',
+      createdAt: 'Создано',
+      updatedAt: 'Изменено',
+      calculatedAt: 'Рассчитано',
+      columns: 'Столбцы',
+      columnsReset: 'По умолчанию',
+      columnsMove: 'Изменить порядок',
+      columnsNotSaved:
+        'Не удалось сохранить. Выбор остался только на этом устройстве; закройте ещё раз.',
+      blank: 'Пусто',
       showPassword: 'Показать пароль',
       hidePassword: 'Скрыть пароль',
       close: 'Закрыть',
@@ -3526,6 +3572,7 @@ export const translations: Record<Locale, TranslationShape> = {
       sortStockDesc: 'Остаток: по убыванию',
       sortStockAsc: 'Остаток: по возрастанию',
       sortNewest: 'Новые',
+      notSelected: 'Не выбрано',
       filterAll: 'Все',
       filterInStock: 'В наличии',
       filterNoStock: 'Нет в наличии',
@@ -3555,7 +3602,7 @@ export const translations: Record<Locale, TranslationShape> = {
       name: 'Название',
       name2: 'Второе название',
       group: 'Группа',
-      specode: 'Спецкод',
+      specode: 'Спецкод 1',
       specode2: 'Спецкод 2',
       specode3: 'Спецкод 3',
       specode4: 'Спецкод 4',
@@ -4636,6 +4683,17 @@ export const translations: Record<Locale, TranslationShape> = {
   },
   tk: {
     common: {
+      search: 'Gözleg',
+      erpCode: 'ERP kody',
+      createdAt: 'Döredilen wagty',
+      updatedAt: 'Üýtgedilen wagty',
+      calculatedAt: 'Hasaplanan wagty',
+      columns: 'Sütünler',
+      columnsReset: 'Deslapky ýagdaý',
+      columnsMove: 'Tertibini üýtget',
+      columnsNotSaved:
+        'Ýatda saklanmady. Saýlaw diňe şu enjamda galdy; ýapmak üçin ýene ýapyň.',
+      blank: 'Boş',
       showPassword: 'Paroly görkez',
       hidePassword: 'Paroly gizle',
       close: 'Ýap',
@@ -4698,6 +4756,7 @@ export const translations: Record<Locale, TranslationShape> = {
       sortStockDesc: 'Galyndy: köpden aza',
       sortStockAsc: 'Galyndy: azdan köpe',
       sortNewest: 'Iň täzeler',
+      notSelected: 'Saýlanmadyk',
       filterAll: 'Ählisi',
       filterInStock: 'Ammarda bar',
       filterNoStock: 'Ammarda ýok',
@@ -4727,7 +4786,7 @@ export const translations: Record<Locale, TranslationShape> = {
       name: 'Ady',
       name2: 'Ikinji ady',
       group: 'Topar',
-      specode: 'Ýörite kod',
+      specode: 'Ýörite kod 1',
       specode2: 'Ýörite kod 2',
       specode3: 'Ýörite kod 3',
       specode4: 'Ýörite kod 4',

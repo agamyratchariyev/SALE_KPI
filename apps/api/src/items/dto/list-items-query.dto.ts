@@ -1,11 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -20,6 +23,30 @@ const toOptionalBoolean = ({ value }: { value: unknown }): unknown => {
   if (value === 'false' || value === false) return false;
   return value;
 };
+
+/** A repeated query parameter; a single value arrives as a plain string. */
+const toValueList = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? [value] : value;
+
+/** The values of one special code; a card needs to carry any one of them. */
+function AttributeFilter(field: string): PropertyDecorator {
+  const decorators = [
+    ApiPropertyOptional({
+      type: String,
+      isArray: true,
+      maxItems: 50,
+      description: `Yalnız \`${field}\` değeri bunlardan biri olan kartlar (parametre tekrarlanır).`,
+    }),
+    IsOptional(),
+    Transform(toValueList),
+    IsArray(),
+    ArrayMaxSize(50),
+    IsString({ each: true }),
+    MaxLength(25, { each: true }),
+  ];
+
+  return (target, key) => decorators.forEach((decorate) => decorate(target, key));
+}
 
 export class ListItemsQueryDto {
   @ApiPropertyOptional({ type: Number, default: 1, minimum: 1 })
@@ -51,14 +78,58 @@ export class ListItemsQueryDto {
 
   @ApiPropertyOptional({
     type: String,
-    maxLength: 25,
-    description: 'Yalnız bu malzeme grubu (`GET /item-groups` kodu).',
+    description:
+      'Yalnız bu malzeme grupları (`GET /item-groups` kodları), virgülle ayrılmış; en az biri eşleşen kart gelir. En fazla 50 grup.',
+    example: 'TUFLI,ELBISE',
   })
   @IsOptional()
-  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString()
-  @MaxLength(25)
-  groupCode?: string;
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? [
+          ...new Set(
+            value
+              .split(',')
+              .map((code) => code.trim())
+              .filter(Boolean),
+          ),
+        ]
+      : value,
+  )
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(25, { each: true })
+  groupCodes?: string[];
+
+  @AttributeFilter('specode')
+  specode?: string[];
+
+  @AttributeFilter('specode2')
+  specode2?: string[];
+
+  @AttributeFilter('specode3')
+  specode3?: string[];
+
+  @AttributeFilter('specode4')
+  specode4?: string[];
+
+  @AttributeFilter('specode5')
+  specode5?: string[];
+
+  @ApiPropertyOptional({
+    type: String,
+    isArray: true,
+    maxItems: 100,
+    description:
+      'Logo özelliği süzgeci, `özellikRef:değerRef` (parametre tekrarlanır); `değerRef` 0 = o özelliği boş kartlar.',
+    example: ['1:7', '2:0'],
+  })
+  @IsOptional()
+  @Transform(toValueList)
+  @IsArray()
+  @ArrayMaxSize(100)
+  @Matches(/^\d{1,9}:\d{1,9}$/, { each: true })
+  characteristics?: string[];
 
   @ApiPropertyOptional({
     type: Boolean,
@@ -94,4 +165,32 @@ export class ListItemsQueryDto {
   @IsOptional()
   @IsIn(['asc', 'desc'])
   order?: 'asc' | 'desc';
+}
+
+/** Narrows the offered values to the groups ticked in the list. */
+export class ItemAttributesQueryDto {
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'Yalnız bu malzeme grupları (`GET /item-groups` kodları), virgülle ayrılmış; en az biri eşleşen kart gelir. En fazla 50 grup.',
+    example: 'TUFLI,ELBISE',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? [
+          ...new Set(
+            value
+              .split(',')
+              .map((code) => code.trim())
+              .filter(Boolean),
+          ),
+        ]
+      : value,
+  )
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(25, { each: true })
+  groupCodes?: string[];
 }

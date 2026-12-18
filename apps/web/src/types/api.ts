@@ -1,3 +1,5 @@
+import type { TableColumns } from '../store/table-columns-store';
+
 export interface EmployeeAvatarResponse {
   bigImageUrl: string | null;
   blurhash: string | null;
@@ -70,6 +72,7 @@ export interface ModulePermission {
 }
 
 export interface AuthResponse {
+  tableColumns: TableColumns;
   accessToken: string;
   accessTokenExpiresAt: string;
   employee: EmployeeResponse;
@@ -80,6 +83,7 @@ export interface AuthResponse {
 
 /** GET /auth/me: the profile with its permissions. */
 export interface CurrentEmployeeResponse extends EmployeeResponse {
+  tableColumns: TableColumns;
   permissions: ModulePermission[];
 }
 
@@ -891,6 +895,8 @@ export type ItemImageType = 'NORMAL' | 'ON_MODEL' | 'DETAIL';
 
 /** A Tiger item card (ADR-079); `logicalRef` is its Tiger reference. */
 export interface Item {
+  /** Logo characteristics written on the card; a missing one is not selected. */
+  characteristics: { characteristicRef: number; label: string }[];
   logicalRef: number;
   code: string;
   name: string;
@@ -927,4 +933,24 @@ export interface ItemListResponse {
 export interface ItemStocks {
   generalOnhand: number;
   warehouses: { warehouseNr: number; warehouseName: string; onhand: number }[];
+}
+
+export type ItemAttributeField = 'specode' | 'specode2' | 'specode3' | 'specode4' | 'specode5';
+
+export interface ItemAttributeValue {
+  value: string;
+  itemCount: number;
+}
+
+export type ItemAttributes = Record<ItemAttributeField, ItemAttributeValue[]> & {
+  /** Cards without a group. */
+  ungroupedCount: number;
+};
+
+export interface ItemCharacteristic {
+  characteristicRef: number;
+  name: string;
+  /** Cards with nothing written for it. */
+  emptyCount: number;
+  values: { valueRef: number; label: string; itemCount: number }[];
 }

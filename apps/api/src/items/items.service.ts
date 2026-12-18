@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository, type EntityManager } from 'typeorm';
+import { DataSource, In, Repository, type EntityManager, type SelectQueryBuilder } from 'typeorm';
 
 import { AuditService } from '../audit/audit.service.js';
 import {
@@ -10,13 +10,22 @@ import {
 } from '../common/sql-search.js';
 import { FilesService } from '../files/files.service.js';
 import type { UpdateItemImageDto } from './dto/item-image.dto.js';
-import type { ItemSortField, ListItemsQueryDto } from './dto/list-items-query.dto.js';
+import type {
+  ItemAttributesQueryDto,
+  ItemSortField,
+  ListItemsQueryDto,
+} from './dto/list-items-query.dto.js';
 import { ItemBarcodeEntity } from './entities/item-barcode.entity.js';
 import { ItemImageEntity } from './entities/item-image.entity.js';
 import { ItemWarehouseStockEntity } from './entities/item-warehouse-stock.entity.js';
 import { ItemEntity } from './entities/item.entity.js';
 import type {
+  ItemAttributeValue,
+  ItemAttributesResponse,
   ItemBarcodeLookupResponse,
+  ItemCharacteristic,
+  ItemCharacteristicAssignment,
+  ItemCharacteristicsResponse,
   ItemDetailResponse,
   ItemImageResponse,
   ItemListResponse,
@@ -24,6 +33,8 @@ import type {
   ItemStocksResponse,
 } from './item-response.js';
 import {
+  EMPTY_FILTER_VALUE,
+  ITEM_ATTRIBUTE_FIELDS,
   ITEM_IMAGES_SOURCE_FIELD,
   ITEM_IMAGES_SOURCE_TABLE,
   MAX_ITEM_IMAGES,
@@ -58,6 +69,63 @@ const SEARCH_COLUMNS = [
 ] as const;
 
 /**
+ * A card carries one of the values; `EMPTY_FILTER_VALUE` among them also takes the cards
+ * where the column is blank. Text is trimmed, as Tiger may pad it with spaces.
+ */
+function andWhereAnyValue(
+  builder: SelectQueryBuilder<ItemEntity>,
+  field: 'groupCode' | (typeof ITEM_ATTRIBUTE_FIELDS)[number],
+  values: string[] | undefined,
+): void {
+  if (!values || values.length === 0) {
+    return;
+  }
+
+  const column = `LTRIM(RTRIM(ISNULL(item.${field}, '')))`;
+  const named = values.filter((value) => value !== EMPTY_FILTER_VALUE);
+  const conditions = [
+    ...(named.length > 0 ? [`${column} IN (:...${field})`] : []),
+    ...(named.length < values.length ? [`${column} = ''`] : []),
+  ];
+
+  builder.andWhere(`(${conditions.join(' OR ')})`, named.length > 0 ? { [field]: named } : {});
+}
+
+const CHARACTERISTIC_VIEW = '[dbo].[item_characteristics]';
+
+/**
+ * `ref:value` pairs: within a characteristic any value matches, across characteristics all
+ * must. Value 0 takes the cards that carry nothing for that characteristic.
+ */
+function andWhereCharacteristics(
+  builder: SelectQueryBuilder<ItemEntity>,
+  pairs: string[] | undefined,
+): void {
+  const chosen = new Map<number, number[]>();
+
+  for (const pair of pairs ?? []) {
+    const [ref, value] = pair.split(':').map(Number) as [number, number];
+    chosen.set(ref, [...(chosen.get(ref) ?? []), value]);
+  }
+
+  [...chosen].forEach(([ref, values], index) => {
+    const own = `SELECT 1 FROM ${CHARACTERISTIC_VIEW} [ch] WHERE [ch].[item_ref] = item.logicalRef AND [ch].[characteristic_ref] = :characteristic${index}`;
+    const named = values.filter((value) => value !== 0);
+    const conditions = [
+      ...(named.length > 0
+        ? [`EXISTS (${own} AND [ch].[value_ref] IN (:...characteristicValues${index}))`]
+        : []),
+      ...(named.length < values.length ? [`NOT EXISTS (${own})`] : []),
+    ];
+
+    builder.andWhere(`(${conditions.join(' OR ')})`, {
+      [`characteristic${index}`]: ref,
+      ...(named.length > 0 ? { [`characteristicValues${index}`]: named } : {}),
+    });
+  });
+}
+
+/**
  * The item catalogue (ADR-079). Cards and stock are read from Tiger through KPI_DB views and are
  * never written; only the photos (`item_images`) are ours.
  */
@@ -74,6 +142,109 @@ export class ItemsService {
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(FilesService) private readonly files: FilesService,
   ) {}
+
+  /** Only values that some card really carries, with the number of cards. */
+  async attributes(query: ItemAttributesQueryDto): Promise<ItemAttributesResponse> {
+    const lists = await Promise.all(
+      ITEM_ATTRIBUTE_FIELDS.map(async (field): Promise<[string, ItemAttributeValue[]]> => {
+        // Blank cards group under '', which sorts first.
+        const value = `LTRIM(RTRIM(ISNULL(item.${field}, '')))`;
+        const builder = this.items
+          .createQueryBuilder('item')
+          .select(value, 'value')
+          .addSelect('COUNT(*)', 'itemCount');
+
+        andWhereAnyValue(builder, 'groupCode', query.groupCodes);
+
+        const rows = await builder
+          .groupBy(value)
+          .orderBy(value, 'ASC')
+          .getRawMany<{ value: string; itemCount: number }>();
+
+        return [
+          field,
+          rows.map((row) => ({
+            value: row.value === '' ? EMPTY_FILTER_VALUE : row.value,
+            itemCount: Number(row.itemCount),
+          })),
+        ];
+      }),
+    );
+
+    const ungrouped = this.items.createQueryBuilder('item');
+    andWhereAnyValue(ungrouped, 'groupCode', [EMPTY_FILTER_VALUE]);
+
+    return {
+      ...(Object.fromEntries(lists) as Omit<ItemAttributesResponse, 'ungroupedCount'>),
+      ungroupedCount: await ungrouped.getCount(),
+    };
+  }
+
+  /** The Logo characteristics that cards really carry, with only the values in use. */
+  async characteristics(query: ItemAttributesQueryDto): Promise<ItemCharacteristicsResponse> {
+    const scoped = () => {
+      const builder = this.items.createQueryBuilder('item');
+      andWhereAnyValue(builder, 'groupCode', query.groupCodes);
+      return builder;
+    };
+    const joined = () =>
+      scoped().innerJoin(
+        // A sub-query: TypeORM would read a plain view name as a relation of `dbo`.
+        (query) => query.select('*').from('dbo.item_characteristics', 'assignment'),
+        'ch',
+        '[ch].[item_ref] = item.logicalRef',
+      );
+
+    const [total, rows, used] = await Promise.all([
+      scoped().getCount(),
+      joined()
+        .select('[ch].[characteristic_ref]', 'ref')
+        .addSelect(
+          "MAX(ISNULL(NULLIF([ch].[characteristic_name], ''), [ch].[characteristic_code]))",
+          'name',
+        )
+        .addSelect('[ch].[value_ref]', 'valueRef')
+        .addSelect("MAX(ISNULL(NULLIF([ch].[value_name], ''), [ch].[value_code]))", 'label')
+        .addSelect('COUNT(DISTINCT [ch].[item_ref])', 'itemCount')
+        .groupBy('[ch].[characteristic_ref]')
+        .addGroupBy('[ch].[value_ref]')
+        .orderBy('[ch].[characteristic_ref]', 'ASC')
+        .addOrderBy('MIN([ch].[value_no])', 'ASC')
+        .getRawMany<{
+          ref: number;
+          name: string;
+          valueRef: number;
+          label: string;
+          itemCount: number;
+        }>(),
+      joined()
+        .select('[ch].[characteristic_ref]', 'ref')
+        .addSelect('COUNT(DISTINCT [ch].[item_ref])', 'itemCount')
+        .groupBy('[ch].[characteristic_ref]')
+        .getRawMany<{ ref: number; itemCount: number }>(),
+    ]);
+
+    const filled = new Map(used.map((row) => [Number(row.ref), Number(row.itemCount)]));
+    const characteristics = new Map<number, ItemCharacteristic>();
+
+    for (const row of rows) {
+      const ref = Number(row.ref);
+      const entry = characteristics.get(ref) ?? {
+        characteristicRef: ref,
+        name: row.name,
+        emptyCount: total - (filled.get(ref) ?? 0),
+        values: [],
+      };
+      entry.values.push({
+        valueRef: Number(row.valueRef),
+        label: row.label,
+        itemCount: Number(row.itemCount),
+      });
+      characteristics.set(ref, entry);
+    }
+
+    return { characteristics: [...characteristics.values()] };
+  }
 
   async list(query: ListItemsQueryDto): Promise<ItemListResponse> {
     const page = query.page ?? 1;
@@ -97,12 +268,13 @@ export class ItemsService {
       builder.setParameter('barcode', barcode);
     }
 
-    if (query.groupCode) {
-      // `GET /item-groups` trims its codes; the card may carry spaces around them.
-      builder.andWhere('LTRIM(RTRIM(item.groupCode)) = :groupCode', {
-        groupCode: query.groupCode,
-      });
+    andWhereAnyValue(builder, 'groupCode', query.groupCodes);
+
+    for (const field of ITEM_ATTRIBUTE_FIELDS) {
+      andWhereAnyValue(builder, field, query[field]);
     }
+
+    andWhereCharacteristics(builder, query.characteristics);
 
     if (query.inStock !== undefined) {
       builder.andWhere(query.inStock ? 'item.generalOnhand > 0' : 'item.generalOnhand <= 0');
@@ -163,7 +335,15 @@ export class ItemsService {
       : [];
     const mainByItem = new Map(mains.map((image) => [image.itemRef, image.fileId]));
 
-    return rows.map((row) => toItemResponse(row, mainByItem.get(row.logicalRef) ?? null));
+    const assigned = await this.assignedCharacteristics(rows.map((row) => row.logicalRef));
+
+    return rows.map((row) =>
+      toItemResponse(
+        row,
+        mainByItem.get(row.logicalRef) ?? null,
+        assigned.get(row.logicalRef) ?? [],
+      ),
+    );
   }
 
   async get(itemRef: number): Promise<ItemDetailResponse> {
@@ -174,7 +354,11 @@ export class ItemsService {
     });
 
     return {
-      ...toItemResponse(item, images.find((image) => image.isMain)?.fileId ?? null),
+      ...toItemResponse(
+        item,
+        images.find((image) => image.isMain)?.fileId ?? null,
+        (await this.assignedCharacteristics([itemRef])).get(itemRef) ?? [],
+      ),
       images: images.map(toImageResponse),
     };
   }
@@ -319,6 +503,42 @@ export class ItemsService {
     }
   }
 
+  /** What is written on each of these cards, one entry per characteristic. */
+  private async assignedCharacteristics(
+    itemRefs: number[],
+  ): Promise<Map<number, ItemCharacteristicAssignment[]>> {
+    const byItem = new Map<number, ItemCharacteristicAssignment[]>();
+
+    if (itemRefs.length === 0) {
+      return byItem;
+    }
+
+    const rows = await this.dataSource
+      .createQueryBuilder()
+      .select('[ch].[item_ref]', 'itemRef')
+      .addSelect('[ch].[characteristic_ref]', 'ref')
+      .addSelect("ISNULL(NULLIF([ch].[value_name], ''), [ch].[value_code])", 'label')
+      .from('dbo.item_characteristics', 'ch')
+      .where('[ch].[item_ref] IN (:...itemRefs)', { itemRefs })
+      .orderBy('[ch].[value_no]', 'ASC')
+      .getRawMany<{ itemRef: number; ref: number; label: string }>();
+
+    for (const row of rows) {
+      const list = byItem.get(Number(row.itemRef)) ?? [];
+      const entry = list.find((other) => other.characteristicRef === Number(row.ref));
+
+      if (entry) {
+        entry.label += `, ${row.label}`;
+      } else {
+        list.push({ characteristicRef: Number(row.ref), label: row.label });
+      }
+
+      byItem.set(Number(row.itemRef), list);
+    }
+
+    return byItem;
+  }
+
   private async findItem(itemRef: number): Promise<ItemEntity> {
     const item = await this.items.findOne({ where: { logicalRef: itemRef } });
 
@@ -346,8 +566,13 @@ export class ItemsService {
   }
 }
 
-function toItemResponse(item: ItemEntity, mainImageFileId: string | null): ItemResponse {
+function toItemResponse(
+  item: ItemEntity,
+  mainImageFileId: string | null,
+  characteristics: ItemCharacteristicAssignment[],
+): ItemResponse {
   return {
+    characteristics,
     logicalRef: item.logicalRef,
     code: item.code,
     name: item.name,

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { useTableColumnsStore } from './table-columns-store';
 import { tokenStore } from '../lib/token-store';
 import type { AuthResponse, EmployeeResponse, ModulePermission } from '../types/api';
 
@@ -22,6 +23,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: tokenStore.get() !== null,
   sessionExpired: false,
   setSession: (auth, rememberMe) => {
+    // Another person may have used this device before.
+    useTableColumnsStore.getState().clear();
+    useTableColumnsStore.getState().applySaved(auth.tableColumns);
     tokenStore.set({
       accessToken: auth.accessToken,
       expiresAt: Date.parse(auth.refreshTokenExpiresAt),
@@ -53,6 +57,11 @@ export const useAuthStore = create<AuthState>((set) => ({
 // or a sign-out in another tab. Those all have to end the session in the UI as well.
 tokenStore.subscribe(() => {
   if (useAuthStore.getState().isAuthenticated && tokenStore.get() === null) {
-    useAuthStore.setState({ employee: null, permissions: [], isAuthenticated: false, sessionExpired: true });
+    useAuthStore.setState({
+      employee: null,
+      permissions: [],
+      isAuthenticated: false,
+      sessionExpired: true,
+    });
   }
 });

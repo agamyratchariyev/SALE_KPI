@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ColumnsControl } from '../components/ColumnsControl';
+import { useTableColumns, type ColumnChoice } from '../lib/use-table-columns';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import {
@@ -9,6 +11,7 @@ import {
   type EmployeeSortField,
 } from '../api/employees';
 import { listStores } from '../api/stores';
+import { formatDateTime } from '../i18n/formatters';
 import { AppShell } from '../components/AppShell';
 import { AuthenticatedImage } from '../components/AuthenticatedImage';
 import { BulkActionBar, type BulkAction } from '../components/BulkActionBar';
@@ -194,15 +197,60 @@ function EmployeeRow({
   onShowCard,
   canManage,
   selection,
+  columns,
 }: {
   employee: EmployeeResponse;
   storeName: string | null;
   onShowCard: (employee: EmployeeResponse) => void;
   canManage: boolean;
   selection: RowSelection | null;
+  /** Ids of the data columns, in order. */
+  columns: string[];
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const openRow = useRowLink();
+
+  const text = (value: string | null, width = 'max-w-[14rem]') => (
+    <span
+      className={`block truncate text-slate-700 dark:text-slate-300 ${width}`}
+      title={value ?? undefined}
+    >
+      {value ?? '—'}
+    </span>
+  );
+  const cells: Record<string, ReactNode> = {
+    firstname: (
+      <div className="flex items-center gap-2.5">
+        <AvatarButton employee={employee} onShowCard={onShowCard} />
+        {canManage ? (
+          <Link
+            to={`/employees/${employee.id}`}
+            className="truncate text-sm font-medium text-slate-900 dark:text-slate-100"
+          >
+            {employee.firstname}
+          </Link>
+        ) : (
+          <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+            {employee.firstname}
+          </span>
+        )}
+      </div>
+    ),
+    lastname: text(employee.lastname),
+    username: <span className="text-slate-500 dark:text-slate-400">@{employee.username}</span>,
+    jobTitle: text(employee.jobTitle, 'max-w-[12rem]'),
+    store: text(storeName, 'max-w-[10rem]'),
+    email: text(employee.email),
+    phone: <span className="whitespace-nowrap">{text(employee.phoneNumber)}</span>,
+    erpCode: text(employee.erpEmployeeCode),
+    createdAt: (
+      <span className="whitespace-nowrap">{formatDateTime(employee.createdAt, locale)}</span>
+    ),
+    updatedAt: (
+      <span className="whitespace-nowrap">{formatDateTime(employee.updatedAt, locale)}</span>
+    ),
+    status: <StatusBadges employee={employee} />,
+  };
 
   return (
     <tr
@@ -226,52 +274,13 @@ function EmployeeRow({
           />
         </td>
       ) : null}
-      <td className={`py-2 pr-3 ${selection ? '' : 'pl-4'}`}>
-        <div className="flex items-center gap-2.5">
-          <AvatarButton employee={employee} onShowCard={onShowCard} />
-          {canManage ? (
-            <Link
-              to={`/employees/${employee.id}`}
-              className="truncate text-sm font-medium text-slate-900 dark:text-slate-100"
-            >
-              {employee.firstname}
-            </Link>
-          ) : (
-            <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
-              {employee.firstname}
-            </span>
-          )}
-        </div>
-      </td>
-      <td className="py-2 pr-3 text-sm text-slate-700 dark:text-slate-300">{employee.lastname}</td>
-      <td className="py-2 pr-3 text-sm text-slate-500 dark:text-slate-400">@{employee.username}</td>
-      <td className="max-w-[12rem] py-2 pr-3 text-sm text-slate-700 dark:text-slate-300">
-        <span className="block truncate" title={employee.jobTitle ?? undefined}>
-          {employee.jobTitle ?? '—'}
-        </span>
-      </td>
-      <td className="max-w-[10rem] py-2 pr-3 text-sm text-slate-700 dark:text-slate-300">
-        <span className="block truncate" title={storeName ?? undefined}>
-          {storeName ?? '—'}
-        </span>
-      </td>
-      {canManage ? (
-        <>
-          <td className="hidden max-w-[14rem] py-2 pr-3 text-sm text-slate-500 2xl:table-cell dark:text-slate-400">
-            <span className="block truncate" title={employee.email ?? undefined}>
-              {employee.email ?? '—'}
-            </span>
-          </td>
-          <td className="hidden whitespace-nowrap py-2 pr-3 text-sm text-slate-500 2xl:table-cell dark:text-slate-400">
-            {employee.phoneNumber ?? '—'}
-          </td>
-        </>
-      ) : null}
-      <td className="py-2 pr-3">
-        <StatusBadges employee={employee} />
-      </td>
-      {canManage ? (
-        <td className="sticky right-0 bg-inherit py-2 pr-4 text-right">
+      {columns.map((id, index) => (
+        <td key={id} className={`py-2 pr-3 text-sm ${index === 0 && !selection ? 'pl-4' : ''}`}>
+          {cells[id]}
+        </td>
+      ))}
+      <td className="sticky right-0 bg-inherit py-2 pr-4 text-right">
+        {canManage ? (
           <div className="flex items-center justify-end gap-1">
             <RecordInfoButton
               tableName="employees"
@@ -279,11 +288,13 @@ function EmployeeRow({
               title={`${employee.firstname} ${employee.lastname}`}
             />
           </div>
-        </td>
-      ) : null}
+        ) : null}
+      </td>
     </tr>
   );
 }
+
+const EMPLOYEE_DEFAULTS = ['firstname', 'lastname', 'username', 'jobTitle', 'store', 'status'];
 
 const HEAD_CELL =
   'sticky top-0 z-10 bg-slate-50 font-medium shadow-[inset_0_-1px_0_var(--color-slate-200)] dark:bg-slate-900 dark:shadow-[inset_0_-1px_0_var(--color-slate-800)]';
@@ -400,6 +411,25 @@ export function EmployeesPage() {
     () => new Map((storesQuery.data ?? []).map((store) => [store.id, storeLabel(store)])),
     [storesQuery.data],
   );
+  const choices: ColumnChoice[] = [
+    { id: 'firstname', label: t('employeeForm.firstnameLabel'), required: true },
+    { id: 'lastname', label: t('employees.columnLastname') },
+    { id: 'username', label: t('employees.columnUsername') },
+    { id: 'jobTitle', label: t('employeeCard.jobTitle') },
+    { id: 'store', label: t('employeeCard.defaultStore') },
+    // Contact details are for those who manage employees, as before.
+    ...(canManage
+      ? [
+          { id: 'email', label: t('employeeCard.email') },
+          { id: 'phone', label: t('employees.columnPhone') },
+        ]
+      : []),
+    { id: 'erpCode', label: t('common.erpCode') },
+    { id: 'createdAt', label: t('common.createdAt') },
+    { id: 'updatedAt', label: t('common.updatedAt') },
+    { id: 'status', label: t('employees.statusColumn') },
+  ];
+  const shown = useTableColumns('employees', choices, EMPLOYEE_DEFAULTS);
   const storeNameOf = (employee: EmployeeResponse) =>
     employee.defaultStoreId === null ? null : (storeNames.get(employee.defaultStoreId) ?? null);
   const total = employeesQuery.data?.pages[0]?.total ?? 0;
@@ -560,73 +590,73 @@ export function EmployeesPage() {
         onClear={clearFilters}
         onApply={applyFilters}
       >
-          <fieldset className="space-y-2">
-            <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {t('employees.statusColumn')}
-            </legend>
-            {(
-              [
-                ['all', t('employees.filterStatusAll')],
-                ['active', t('employees.filterOnlyActive')],
-                ['inactive', t('employees.filterOnlyInactive')],
-              ] as const
-            ).map(([value, label]) => (
-              <label
-                key={value}
-                className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300"
-              >
-                <input
-                  type="radio"
-                  name="status"
-                  checked={draftFilters.status === value}
-                  onChange={() => setDraftFilters((prev) => ({ ...prev, status: value }))}
-                  className="h-4 w-4 accent-emerald-400"
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t('employees.statusColumn')}
+          </legend>
+          {(
+            [
+              ['all', t('employees.filterStatusAll')],
+              ['active', t('employees.filterOnlyActive')],
+              ['inactive', t('employees.filterOnlyInactive')],
+            ] as const
+          ).map(([value, label]) => (
+            <label
+              key={value}
+              className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300"
+            >
+              <input
+                type="radio"
+                name="status"
+                checked={draftFilters.status === value}
+                onChange={() => setDraftFilters((prev) => ({ ...prev, status: value }))}
+                className="h-4 w-4 accent-emerald-400"
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
 
-          <fieldset className="space-y-2">
-            <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {t('employees.filters')}
-            </legend>
-            {(
-              [
-                ['managersOnly', t('employees.filterManagers')],
-                ['erpLinkedOnly', t('employees.filterErpLinked')],
-                ['withAvatarOnly', t('employees.filterWithAvatar')],
-              ] as const
-            ).map(([key, label]) => (
-              <label
-                key={key}
-                className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300"
-              >
-                <input
-                  type="checkbox"
-                  checked={draftFilters[key]}
-                  onChange={(event) =>
-                    setDraftFilters((prev) => ({ ...prev, [key]: event.target.checked }))
-                  }
-                  className="h-4 w-4 rounded accent-emerald-400"
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t('employees.filters')}
+          </legend>
+          {(
+            [
+              ['managersOnly', t('employees.filterManagers')],
+              ['erpLinkedOnly', t('employees.filterErpLinked')],
+              ['withAvatarOnly', t('employees.filterWithAvatar')],
+            ] as const
+          ).map(([key, label]) => (
+            <label
+              key={key}
+              className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300"
+            >
+              <input
+                type="checkbox"
+                checked={draftFilters[key]}
+                onChange={(event) =>
+                  setDraftFilters((prev) => ({ ...prev, [key]: event.target.checked }))
+                }
+                className="h-4 w-4 rounded accent-emerald-400"
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
 
-          <fieldset className="space-y-2">
-            <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              <label htmlFor="employee-filter-store">{t('employees.filterStore')}</label>
-            </legend>
-            <StoreLookupField
-              id="employee-filter-store"
-              multiple={false}
-              value={draftFilters.storeId === null ? [] : [draftFilters.storeId]}
-              onChange={(ids) => setDraftFilters((prev) => ({ ...prev, storeId: ids[0] ?? null }))}
-              noneLabel={t('employees.filterStoreAll')}
-            />
-          </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <label htmlFor="employee-filter-store">{t('employees.filterStore')}</label>
+          </legend>
+          <StoreLookupField
+            id="employee-filter-store"
+            multiple={false}
+            value={draftFilters.storeId === null ? [] : [draftFilters.storeId]}
+            onChange={(ids) => setDraftFilters((prev) => ({ ...prev, storeId: ids[0] ?? null }))}
+            noneLabel={t('employees.filterStoreAll')}
+          />
+        </fieldset>
       </FilterDrawer>
 
       <ListToolbar
@@ -699,116 +729,110 @@ export function EmployeesPage() {
       ) : null}
 
       <ListScroll memoryKey={`employees:${JSON.stringify(query)}`}>
-      {employeesQuery.isLoading ? (
-        <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-          {t('employees.loading')}
-        </p>
-      ) : null}
+        {employeesQuery.isLoading ? (
+          <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            {t('employees.loading')}
+          </p>
+        ) : null}
 
-      {employeesQuery.isError ? (
-        <p className="mx-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-500 dark:text-red-400">
-          {t('employees.errorLoading')}
-        </p>
-      ) : null}
+        {employeesQuery.isError ? (
+          <p className="mx-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-500 dark:text-red-400">
+            {t('employees.errorLoading')}
+          </p>
+        ) : null}
 
-      {hasNoResults ? (
-        <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-          {isFiltered ? t('employees.noSearchResults') : t('employees.empty')}
-        </p>
-      ) : null}
+        {hasNoResults ? (
+          <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            {isFiltered ? t('employees.noSearchResults') : t('employees.empty')}
+          </p>
+        ) : null}
 
-      {employees.length > 0 ? (
-        <>
-          {canManage && selectableEmployees.length > 0 ? (
-            <div className="px-2 pb-1 lg:hidden">
-              <SelectCheckbox {...selectAllProps} showLabel />
+        {employees.length > 0 ? (
+          <>
+            {canManage && selectableEmployees.length > 0 ? (
+              <div className="px-2 pb-1 lg:hidden">
+                <SelectCheckbox {...selectAllProps} showLabel />
+              </div>
+            ) : null}
+
+            <div className="flex flex-col gap-2 px-4 lg:hidden">
+              {employees.map((employee) => (
+                <EmployeeCard
+                  key={employee.id}
+                  employee={employee}
+                  storeName={storeNameOf(employee)}
+                  onShowCard={setCardEmployee}
+                  canManage={canManage}
+                  selection={rowSelection(employee)}
+                />
+              ))}
             </div>
-          ) : null}
 
-          <div className="flex flex-col gap-2 px-4 lg:hidden">
-            {employees.map((employee) => (
-              <EmployeeCard
-                key={employee.id}
-                employee={employee}
-                storeName={storeNameOf(employee)}
-                onShowCard={setCardEmployee}
-                canManage={canManage}
-                selection={rowSelection(employee)}
-              />
-            ))}
-          </div>
-
-          <div className="hidden lg:block">
-            <table className="w-full border-separate border-spacing-0">
-              <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
-                  {canManage ? (
-                    <th className={`${HEAD_CELL} w-12 py-0 pl-2`}>
-                      <SelectCheckbox
-                        {...selectAllProps}
-                        disabledReason={
-                          selectableEmployees.length === 0
-                            ? t('employees.selfSelectHint')
-                            : undefined
-                        }
+            <div className="hidden lg:block">
+              <table className="w-full border-separate border-spacing-0">
+                <thead>
+                  <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
+                    {canManage ? (
+                      <th className={`${HEAD_CELL} w-12 py-0 pl-2`}>
+                        <SelectCheckbox
+                          {...selectAllProps}
+                          disabledReason={
+                            selectableEmployees.length === 0
+                              ? t('employees.selfSelectHint')
+                              : undefined
+                          }
+                        />
+                      </th>
+                    ) : null}
+                    {shown.map((column, index) => (
+                      <th
+                        key={column.id}
+                        className={`${HEAD_CELL} whitespace-nowrap py-2.5 pr-3 ${
+                          index === 0 && !canManage ? 'pl-4' : ''
+                        }`}
+                      >
+                        {column.label}
+                      </th>
+                    ))}
+                    <th className={`${HEAD_CELL} right-0 !z-20 w-14 pr-4 text-right`}>
+                      <span className="sr-only">{t('employees.columnActions')}</span>
+                      <ColumnsControl
+                        table="employees"
+                        columns={choices}
+                        defaults={EMPLOYEE_DEFAULTS}
                       />
                     </th>
-                  ) : null}
-                  <th className={`${HEAD_CELL} py-2.5 pr-3 ${canManage ? '' : 'pl-4'}`}>
-                    {t('employeeForm.firstnameLabel')}
-                  </th>
-                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employees.columnLastname')}</th>
-                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employees.columnUsername')}</th>
-                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employeeCard.jobTitle')}</th>
-                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employeeCard.defaultStore')}</th>
-                  {canManage ? (
-                    <>
-                      {/* Below 2xl the row does not fit (at 1280 px it scrolled sideways);
-                          the employee card has both. */}
-                      <th className={`${HEAD_CELL} hidden py-2.5 pr-3 2xl:table-cell`}>
-                        {t('employeeCard.email')}
-                      </th>
-                      <th className={`${HEAD_CELL} hidden py-2.5 pr-3 2xl:table-cell`}>
-                        {t('employees.columnPhone')}
-                      </th>
-                    </>
-                  ) : null}
-                  <th className={`${HEAD_CELL} py-2.5 pr-3`}>{t('employees.statusColumn')}</th>
-                  {canManage ? (
-                    <th className={`${HEAD_CELL} right-0 !z-20 w-14 py-2.5 pr-4`}>
-                      <span className="sr-only">{t('employees.columnActions')}</span>
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {employees.map((employee) => (
-                  <EmployeeRow
-                    key={employee.id}
-                    employee={employee}
-                    storeName={storeNameOf(employee)}
-                    onShowCard={setCardEmployee}
-                    canManage={canManage}
-                    selection={rowSelection(employee)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {employees.map((employee) => (
+                    <EmployeeRow
+                      key={employee.id}
+                      employee={employee}
+                      storeName={storeNameOf(employee)}
+                      onShowCard={setCardEmployee}
+                      canManage={canManage}
+                      selection={rowSelection(employee)}
+                      columns={shown.map((column) => column.id)}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : null}
 
-      <LoadMore
-        hasNextPage={employeesQuery.hasNextPage}
-        isFetching={employeesQuery.isFetchingNextPage}
-        isError={employeesQuery.isFetchNextPageError}
-        onLoadMore={loadMore}
-      />
+        <LoadMore
+          hasNextPage={employeesQuery.hasNextPage}
+          isFetching={employeesQuery.isFetchingNextPage}
+          isError={employeesQuery.isFetchNextPageError}
+          onLoadMore={loadMore}
+        />
 
-      {/* Keeps the last rows scrollable above the fixed bulk bar. */}
-      {bulkBarVisible ? <div aria-hidden="true" className="h-44 sm:h-32" /> : null}
-      {/* And above the add button. */}
-      {canCreate && !bulkBarVisible ? <div aria-hidden="true" className="h-24" /> : null}
+        {/* Keeps the last rows scrollable above the fixed bulk bar. */}
+        {bulkBarVisible ? <div aria-hidden="true" className="h-44 sm:h-32" /> : null}
+        {/* And above the add button. */}
+        {canCreate && !bulkBarVisible ? <div aria-hidden="true" className="h-24" /> : null}
       </ListScroll>
 
       <EmployeeCardModal

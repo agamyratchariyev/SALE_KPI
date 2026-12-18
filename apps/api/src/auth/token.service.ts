@@ -151,7 +151,12 @@ export class TokenService {
       const header = JSON.parse(Buffer.from(encodedHeader!, 'base64url').toString()) as unknown;
       const payload = JSON.parse(Buffer.from(encodedPayload!, 'base64url').toString()) as unknown;
 
-      if (!isRecord(header) || header.alg !== 'HS256' || header.typ !== 'JWT' || !isRecord(payload)) {
+      if (
+        !isRecord(header) ||
+        header.alg !== 'HS256' ||
+        header.typ !== 'JWT' ||
+        !isRecord(payload)
+      ) {
         throw new Error('Invalid token structure.');
       }
 

@@ -1,4 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ColumnsControl } from '../components/ColumnsControl';
+import { useTableColumns, type ColumnChoice } from '../lib/use-table-columns';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
@@ -448,6 +450,12 @@ function StoreMatrix({
   });
   const growthOf = (kpi: StoreDashboardKpi, storeNr: number) =>
     comparisonFor(kpi, currency, storeNr)?.summary.growthPercent ?? null;
+  // The table's columns are the KPIs; the store stays first.
+  const choices: ColumnChoice[] = kpis.map(({ kpi, short }) => ({ id: kpi.code, label: short }));
+  const defaults = choices.map((choice) => choice.id);
+  const shown = useTableColumns('store_matrix', choices, defaults).flatMap((choice) =>
+    kpis.filter(({ kpi }) => kpi.code === choice.id),
+  );
 
   return (
     <Card>
@@ -502,7 +510,7 @@ function StoreMatrix({
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
               <th className="py-2 pr-3 font-medium">{t('storeDashboard.store')}</th>
-              {kpis.map(({ kpi, name, short }) => (
+              {shown.map(({ kpi, name, short }) => (
                 <th key={kpi.code} className="px-2 py-2 font-medium" title={name}>
                   <span className="flex items-center gap-1.5">
                     <StoreKpiIcon code={kpi.code} className="h-4 w-4 flex-shrink-0" />
@@ -510,6 +518,9 @@ function StoreMatrix({
                   </span>
                 </th>
               ))}
+              <th className="w-12 text-right">
+                <ColumnsControl table="store_matrix" columns={choices} defaults={defaults} />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -518,7 +529,7 @@ function StoreMatrix({
                 <td className="max-w-[16rem] truncate py-2 pr-3 font-medium text-slate-800 dark:text-slate-100">
                   {storeLabel(store)}
                 </td>
-                {kpis.map(({ kpi, name }) => (
+                {shown.map(({ kpi, name }) => (
                   <td key={kpi.code} className="px-1 py-1">
                     <button
                       type="button"
@@ -532,6 +543,7 @@ function StoreMatrix({
                     </button>
                   </td>
                 ))}
+                <td />
               </tr>
             ))}
           </tbody>

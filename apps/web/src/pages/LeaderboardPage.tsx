@@ -1,4 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ColumnsControl } from '../components/ColumnsControl';
+import { useTableColumns, type ColumnChoice } from '../lib/use-table-columns';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
@@ -503,7 +505,58 @@ function RestList({
   /** Only when the list mixes templates; with one template its name says nothing. */
   showTemplate: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const choices: (ColumnChoice & { cell: (entry: LeaderboardEntry) => ReactNode })[] = [
+    {
+      id: 'rank',
+      label: t('leaderboard.colRank'),
+      required: true,
+      cell: (entry) => <RankBadge rank={entry.rank} />,
+    },
+    {
+      id: 'employee',
+      label: t('leaderboard.colEmployee'),
+      required: true,
+      cell: (entry) => {
+        const action = opener(entry);
+
+        return (
+          <div className="flex min-w-0 items-center gap-3">
+            <EntryAvatar entry={entry} className="h-10 w-10 text-xs" />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <button
+                type="button"
+                onClick={action.onOpen}
+                aria-label={action.label}
+                className="min-w-0 text-left hover:underline"
+              >
+                <EntryName entry={entry} />
+              </button>
+              <EntryMeta entry={entry} store={storeOf(entry)} />
+            </div>
+          </div>
+        );
+      },
+    },
+    { id: 'template', label: t('leaderboard.colTemplate'), cell: (entry) => entry.templateName },
+    {
+      id: 'scored',
+      label: t('kpiPlans.columnTargets'),
+      cell: (entry) =>
+        `${formatNumber(entry.scoredItemCount, locale)} / ${formatNumber(entry.itemCount, locale)}`,
+    },
+    {
+      id: 'score',
+      label: t('leaderboard.colScore'),
+      cell: (entry) => (
+        <div className="flex justify-end">
+          <EntryScore entry={entry} />
+        </div>
+      ),
+    },
+  ];
+  const defaults = ['rank', 'employee', ...(showTemplate ? ['template'] : []), 'score'];
+  const shown = useTableColumns('leaderboard', choices, defaults);
 
   return (
     <>
@@ -541,67 +594,38 @@ function RestList({
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
             <tr>
-              <th scope="col" className="w-20 px-4 py-3">
-                {t('leaderboard.colRank')}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t('leaderboard.colEmployee')}
-              </th>
-              {showTemplate ? (
-                <th scope="col" className="px-4 py-3">
-                  {t('leaderboard.colTemplate')}
+              {shown.map((column) => (
+                <th
+                  key={column.id}
+                  scope="col"
+                  className={`whitespace-nowrap px-4 py-3 ${
+                    column.id === 'rank' ? 'w-20' : column.id === 'score' ? 'w-72 text-right' : ''
+                  }`}
+                >
+                  {column.label}
                 </th>
-              ) : null}
-              <th scope="col" className="w-72 px-4 py-3 text-right">
-                {t('leaderboard.colScore')}
+              ))}
+              <th scope="col" className="w-14 px-2 text-right">
+                <ColumnsControl table="leaderboard" columns={choices} defaults={defaults} />
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {entries.map((entry) => {
-              const action = opener(entry);
-
-              return (
-                <tr
-                  key={entry.assignmentId}
-                  className={
-                    entry.isMe
-                      ? 'bg-emerald-50 dark:bg-emerald-400/10'
-                      : 'bg-white dark:bg-slate-950'
-                  }
-                >
-                  <td className="px-4 py-2">
-                    <RankBadge rank={entry.rank} />
+            {entries.map((entry) => (
+              <tr
+                key={entry.assignmentId}
+                className={
+                  entry.isMe ? 'bg-emerald-50 dark:bg-emerald-400/10' : 'bg-white dark:bg-slate-950'
+                }
+              >
+                {shown.map((column) => (
+                  <td key={column.id} className="px-4 py-2 text-slate-600 dark:text-slate-300">
+                    {column.cell(entry)}
                   </td>
-                  <td className="px-4 py-2">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <EntryAvatar entry={entry} className="h-10 w-10 text-xs" />
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <button
-                          type="button"
-                          onClick={action.onOpen}
-                          aria-label={action.label}
-                          className="min-w-0 text-left hover:underline"
-                        >
-                          <EntryName entry={entry} />
-                        </button>
-                        <EntryMeta entry={entry} store={storeOf(entry)} />
-                      </div>
-                    </div>
-                  </td>
-                  {showTemplate ? (
-                    <td className="px-4 py-2 text-slate-600 dark:text-slate-300">
-                      {entry.templateName}
-                    </td>
-                  ) : null}
-                  <td className="px-4 py-2">
-                    <div className="flex justify-end">
-                      <EntryScore entry={entry} />
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+                ))}
+                <td />
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

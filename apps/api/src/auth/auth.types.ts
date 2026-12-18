@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { Request } from 'express';
 
+import type { TableColumns } from '../employee-preferences/table-ids.js';
 import type { EmployeeEntity } from '../employees/entities/employee.entity.js';
 import { EmployeeResponse } from '../employees/employee-response.js';
 import { ModulePermissionResponse } from '../employee-accesses/employee-access-response.js';
@@ -21,6 +22,12 @@ export class AuthResponse {
 
   @ApiProperty({ type: () => [ModulePermissionResponse] })
   permissions: ModulePermissionResponse[];
+
+  @ApiProperty({
+    type: Object,
+    description: 'Çalışanın tablo başına seçtiği sütunlar, sırayla: { "items": ["photo", …] }.',
+  })
+  tableColumns: TableColumns;
 
   @ApiProperty({ type: String, description: 'POST /auth/refresh çağrısında kullanılacak token.' })
   refreshToken: string;
@@ -69,6 +76,12 @@ export interface AuthenticatedRequest extends Request {
 
 /** GET /auth/me: the profile plus the module permissions (ADR-075). */
 export class CurrentEmployeeResponse extends EmployeeResponse {
+  @ApiProperty({
+    type: Object,
+    description: 'Çalışanın tablo başına seçtiği sütunlar, sırayla: { "items": ["photo", …] }.',
+  })
+  tableColumns: TableColumns;
+
   @ApiProperty({ type: () => [ModulePermissionResponse] })
   permissions: ModulePermissionResponse[];
 }

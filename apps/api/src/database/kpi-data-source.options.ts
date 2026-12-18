@@ -7,6 +7,7 @@ import { AuditLogEntity } from '../audit/entities/audit-log.entity.js';
 import { getKpiDatabaseConfig } from '../config/environment.js';
 import { DeviceSessionEntity } from '../device-sessions/entities/device-session.entity.js';
 import { EmployeeAccessEntity } from '../employee-accesses/entities/employee-access.entity.js';
+import { EmployeePreferenceEntity } from '../employee-preferences/entities/employee-preference.entity.js';
 import { EmployeeEntity } from '../employees/entities/employee.entity.js';
 import { ErpEmployeeEntity } from '../erp-employees/entities/erp-employee.entity.js';
 import { FileEntity } from '../files/entities/file.entity.js';
@@ -51,6 +52,7 @@ export function getKpiDataSourceOptions(): DataSourceOptions {
       ItemBarcodeEntity,
       ItemWarehouseStockEntity,
       ItemImageEntity,
+      EmployeePreferenceEntity,
       KpiDefinitionEntity,
       KpiTemplateEntity,
       KpiTemplateItemEntity,

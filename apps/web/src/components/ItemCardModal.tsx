@@ -6,6 +6,7 @@ import { getItem } from '../api/items';
 import { localizeApiError } from '../i18n/api-errors';
 import { useTranslation } from '../i18n/locale-store';
 import type { ItemDetail } from '../types/api';
+import { ItemCharacteristicList } from './ItemCharacteristicList';
 import { NoPhoto, ProgressiveImage } from './ItemImage';
 import { ItemPhotoViewer } from './ItemPhotoViewer';
 import { ItemStockList } from './ItemStockList';
@@ -164,6 +165,8 @@ function Card({
           <p className="text-2xl font-bold tabular-nums">{number.format(item.generalOnhand)}</p>
         </div>
       </div>
+
+      <ItemCharacteristicList item={item} />
 
       <ItemStockList itemRef={item.logicalRef} />
 

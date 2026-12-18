@@ -30,9 +30,7 @@ export function ItemPhotoViewer({
   target: PhotoViewerTarget | null;
   onClose: () => void;
 }) {
-  return target
-    ? createPortal(<Viewer target={target} onClose={onClose} />, document.body)
-    : null;
+  return target ? createPortal(<Viewer target={target} onClose={onClose} />, document.body) : null;
 }
 
 function Viewer({ target, onClose }: { target: PhotoViewerTarget; onClose: () => void }) {
@@ -61,7 +59,13 @@ function Viewer({ target, onClose }: { target: PhotoViewerTarget; onClose: () =>
   // Opens on the clicked photo, without sliding past the ones before it.
   useLayoutEffect(() => {
     if (!ready) return;
-    show(Math.max(0, images.findIndex((image) => image.fileId === target.fileId)), 'instant');
+    show(
+      Math.max(
+        0,
+        images.findIndex((image) => image.fileId === target.fileId),
+      ),
+      'instant',
+    );
     // Only when the photos arrive; later renders must not jump back.
   }, [ready]);
 

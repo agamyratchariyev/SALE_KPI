@@ -61,7 +61,9 @@ export function ProgressiveImage({
       path={itemImagePath(fileId, 'small')}
       alt={alt}
       className={`${className} blur-md`}
-      fallback={<span aria-hidden="true" className="block h-full w-full animate-pulse bg-slate-500/20" />}
+      fallback={
+        <span aria-hidden="true" className="block h-full w-full animate-pulse bg-slate-500/20" />
+      }
     />
   );
 

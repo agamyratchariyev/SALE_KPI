@@ -8,8 +8,9 @@ Logo Tiger'daki veri hatalarını her gün yakalamak ve sahibine özet mail + ko
 
 ## Durum (2026-12-11)
 
-- **Taslak.** Akış `Rapor Hazırla`'da biter: mail HTML'i ve Excel'ler tek item olarak üretilir. **Mail gönderme düğümü yoktur**; kullanıcı onayıyla eklenecek. Çalıştırma, test ve Publish kullanıcıdadır (`n8n/CLAUDE.md`).
-- Alıcı: Lorem Direktor — adres repoya yazılmaz, mail düğümü eklenirken n8n'de girilir.
+- **Pasif taslak.** Akış `Mail Gönder (SMTP)` ile biter (eklendi 2026-12-11): `Rapor Hazırla`'nın konu/HTML/metni ve Excel'leri (`Object.keys($binary)`) tek alıcıya gider. Çalıştırma, test ve Publish kullanıcıdadır (`n8n/CLAUDE.md`).
+- İlk deneme (yürütme 96) `this.helpers` hatasıyla düştü; binary artık elle kurulur (düzeltildi). Mail düğümü henüz denenmedi.
+- Alıcı: Lorem Direktor. Adres yalnız n8n'deki `Mail Gönder (SMTP)` düğümündedir; `project.json`'da `<N8N_DE_TANIMLI>` olarak maskelidir (repoya yazılmaz).
 
 ## Tetikleyici
 
@@ -19,7 +20,7 @@ Logo Tiger'daki veri hatalarını her gün yakalamak ve sahibine özet mail + ko
 ## Akış
 
 ```text
-Zamanlayıcı → Kontrol 1…5 Sorgusu (zincir; hepsi executeOnce + alwaysOutputData) → Rapor Hazırla (Code, exceljs)
+Zamanlayıcı → Kontrol 1…5 Sorgusu (zincir; hepsi executeOnce + alwaysOutputData) → Rapor Hazırla (Code, exceljs) → Mail Gönder (SMTP)
 ```
 
 - Sorgular `Lorem` Tiger veritabanını `MSSQL Lorem` credential'ıyla okur. Sorgu metinleri `sql_scripts/*.sql` ile node'larda aynıdır; biri değişirse öbürü aynı görevde güncellenir (node metni dosyadan üretildi).
@@ -52,8 +53,8 @@ Zamanlayıcı → Kontrol 1…5 Sorgusu (zincir; hepsi executeOnce + alwaysOutpu
 
 ## Credential ve dış servisler
 
-- `MSSQL Lorem` (id `OVWJfd9XToou7SZm`, Tiger). Mail eklenirse SMTP credential'ı (`buckup.timar@gmail.com`).
-- Dış çağrı yok. Veri çıkışı yalnız (ileride) mail: Excel'ler tek alıcıya gider.
+- `MSSQL Lorem` (id `OVWJfd9XToou7SZm`, Tiger). SMTP credential'ı `buckup.timar@gmail.com` (gönderen).
+- Dış çağrı yok. Veri çıkışı yalnız mail: Excel'ler ve özet tek alıcıya gider.
 
 ## Bilinen sınırlar ve açık kararlar
 

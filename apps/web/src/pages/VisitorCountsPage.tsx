@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ColumnsControl } from '../components/ColumnsControl';
+import { useTableColumns, type ColumnChoice } from '../lib/use-table-columns';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import {
@@ -17,7 +19,7 @@ import { StoreLookupField } from '../components/StoreLookupField';
 import { VisitorCountImportModal } from '../components/VisitorCountImportModal';
 import { VisitorCountReportModal } from '../components/VisitorCountReportModal';
 import { localizeApiError } from '../i18n/api-errors';
-import { formatDate, formatNumber } from '../i18n/formatters';
+import { formatDateTime, formatDate, formatNumber } from '../i18n/formatters';
 import { useTranslation, type Translate } from '../i18n/locale-store';
 import { ApiError } from '../lib/api-client';
 import { useCan } from '../lib/permissions';
@@ -328,6 +330,8 @@ function CountModal({ entry, initialStoreId, onClose, onSaved }: CountModalProps
  * Employees with create permission on `store_visitor_counts` (ADR-075) and administrators can enter counts; readers see the list
  * (`VisitorCountsRoute`, and the menu hides it).
  */
+const VISITOR_DEFAULTS = ['date', 'store', 'count'];
+
 export function VisitorCountsPage() {
   const { t, locale } = useTranslation();
   const queryClient = useQueryClient();
@@ -455,6 +459,51 @@ export function VisitorCountsPage() {
         : filters.to
           ? t('visitorCounts.rangeTo', { date: formatDate(filters.to, locale) })
           : '';
+
+  const stamp = (value: string) => (
+    <span className="whitespace-nowrap">{formatDateTime(value, locale)}</span>
+  );
+  const choices: (ColumnChoice & {
+    numeric?: boolean;
+    cell: (entry: StoreVisitorCount) => ReactNode;
+  })[] = [
+    {
+      id: 'date',
+      label: t('visitorCounts.columnDate'),
+      required: true,
+      cell: (entry) => {
+        const dateText = formatDate(entry.date, locale);
+
+        return canEnter ? (
+          // The keyboard's way into the row.
+          <button
+            type="button"
+            onClick={() => setEditing(entry)}
+            aria-label={t('visitorCounts.editFor', { store: storeText(entry), date: dateText })}
+            className="min-h-9 font-medium text-slate-900 dark:text-slate-100"
+          >
+            {dateText}
+          </button>
+        ) : (
+          <span className="font-medium text-slate-900 dark:text-slate-100">{dateText}</span>
+        );
+      },
+    },
+    { id: 'store', label: t('visitorCounts.columnStore'), cell: (entry) => storeText(entry) },
+    {
+      id: 'count',
+      label: t('visitorCounts.columnCount'),
+      numeric: true,
+      cell: (entry) => (
+        <span className="font-semibold text-slate-900 dark:text-slate-100">
+          {formatNumber(entry.visitorCount, locale)}
+        </span>
+      ),
+    },
+    { id: 'createdAt', label: t('common.createdAt'), cell: (entry) => stamp(entry.createdAt) },
+    { id: 'updatedAt', label: t('common.updatedAt'), cell: (entry) => stamp(entry.updatedAt) },
+  ];
+  const shown = useTableColumns('visitor_counts', choices, VISITOR_DEFAULTS);
 
   return (
     <AppShell
@@ -754,22 +803,22 @@ export function VisitorCountsPage() {
                     )}
                     {canEnter ? (
                       canDelete ? (
-                      <button
-                        type="button"
-                        onClick={() => void remove(entry)}
-                        disabled={deleteMutation.isPending}
-                        aria-label={t('visitorCounts.deleteFor', {
-                          store: storeText(entry),
-                          date: dateText,
-                        })}
-                        title={t('visitorCounts.deleteFor', {
-                          store: storeText(entry),
-                          date: dateText,
-                        })}
-                        className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-500/10 hover:text-red-600 disabled:opacity-40 dark:hover:text-red-400"
-                      >
-                        <TrashIcon />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => void remove(entry)}
+                          disabled={deleteMutation.isPending}
+                          aria-label={t('visitorCounts.deleteFor', {
+                            store: storeText(entry),
+                            date: dateText,
+                          })}
+                          title={t('visitorCounts.deleteFor', {
+                            store: storeText(entry),
+                            date: dateText,
+                          })}
+                          className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-500/10 hover:text-red-600 disabled:opacity-40 dark:hover:text-red-400"
+                        >
+                          <TrashIcon />
+                        </button>
                       ) : null
                     ) : null}
                     <RecordInfoButton
@@ -787,15 +836,23 @@ export function VisitorCountsPage() {
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-                    <th className="py-2.5 pl-4 pr-3 font-medium">
-                      {t('visitorCounts.columnDate')}
-                    </th>
-                    <th className="py-2.5 pr-3 font-medium">{t('visitorCounts.columnStore')}</th>
-                    <th className="py-2.5 pr-3 text-right font-medium">
-                      {t('visitorCounts.columnCount')}
-                    </th>
-                    <th className="py-2.5 pr-4">
+                    {shown.map((column, index) => (
+                      <th
+                        key={column.id}
+                        className={`whitespace-nowrap py-2.5 pr-3 font-medium ${index === 0 ? 'pl-4' : ''} ${
+                          column.numeric ? 'text-right' : ''
+                        }`}
+                      >
+                        {column.label}
+                      </th>
+                    ))}
+                    <th className="py-2.5 pr-4 text-right">
                       <span className="sr-only">{t('visitorCounts.columnActions')}</span>
+                      <ColumnsControl
+                        table="visitor_counts"
+                        columns={choices}
+                        defaults={VISITOR_DEFAULTS}
+                      />
                     </th>
                   </tr>
                 </thead>
@@ -811,30 +868,16 @@ export function VisitorCountsPage() {
                           canEnter ? 'cursor-pointer' : ''
                         }`}
                       >
-                        <td className="py-2 pl-4 pr-3 text-sm font-medium text-slate-900 dark:text-slate-100">
-                          {canEnter ? (
-                            // The keyboard's way into the row.
-                            <button
-                              type="button"
-                              onClick={() => setEditing(entry)}
-                              aria-label={t('visitorCounts.editFor', {
-                                store: storeText(entry),
-                                date: dateText,
-                              })}
-                              className="min-h-9 font-medium"
-                            >
-                              {dateText}
-                            </button>
-                          ) : (
-                            dateText
-                          )}
-                        </td>
-                        <td className="py-2 pr-3 text-sm text-slate-600 dark:text-slate-300">
-                          {storeText(entry)}
-                        </td>
-                        <td className="py-2 pr-3 text-right text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                          {formatNumber(entry.visitorCount, locale)}
-                        </td>
+                        {shown.map((column, index) => (
+                          <td
+                            key={column.id}
+                            className={`py-2 pr-3 text-sm text-slate-600 dark:text-slate-300 ${
+                              index === 0 ? 'pl-4' : ''
+                            } ${column.numeric ? 'text-right tabular-nums' : ''}`}
+                          >
+                            {column.cell(entry)}
+                          </td>
+                        ))}
                         <td className="py-2 pr-4 text-right">
                           <div className="flex items-center justify-end gap-1">
                             {canEnter && canDelete ? (
