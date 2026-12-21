@@ -12,7 +12,8 @@ type EmployeeAccessModuleKey =
   | 'social_posts'
   | 'social_dashboard'
   | 'audit_logs'
-  | 'item_images';
+  | 'item_images'
+  | 'item_prices';
 
 type EmployeeAccessGroupKey = 'people' | 'kpi' | 'store' | 'items' | 'social' | 'system';
 
@@ -114,6 +115,7 @@ interface TranslationShape {
     openItem: string;
     card: string;
     price: string;
+    priceTmt: string;
     nextPhoto: string;
     title: string;
     search: string;
@@ -1221,6 +1223,7 @@ export const translations: Record<Locale, TranslationShape> = {
       openItem: 'Malzemeyi aç',
       card: 'Malzeme kartı',
       price: 'Fiyat',
+      priceTmt: 'Fiyat TMT',
       nextPhoto: 'Sonraki fotoğraf',
       title: 'Malzemeler',
       search: 'Malzeme ara',
@@ -1460,6 +1463,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_dashboard: 'Sosyal medya paneli',
         audit_logs: 'Kayıt izi',
         item_images: 'Malzeme fotoğrafı',
+        item_prices: 'Malzeme fiyatı',
       },
       info: {
         employees: 'Çalışan kartlarını ve listesini görür. Oluştur: yeni çalışan ekler. Güncelle: adını, görevini ve mağazasını değiştirir. Sil: çalışanı pasifleştirir. Tam yetki "Yönetici erişimi" kutusundan verilir.',
@@ -1472,6 +1476,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_dashboard: 'Hesap panosunu (takipçi ve ölçüm özetlerini) görür. Yalnızca okuma.',
         audit_logs: 'Kimin neyi ne zaman değiştirdiğini gösteren kayıt geçmişini görür. Yalnızca okuma içindir; değiştirilemez.',
         item_images: 'Malzeme fotoğraflarını ekler, değiştirir, siler ve ana fotoğrafı seçer. Malzemeleri, fotoğrafları ve stoğu herkes görür.',
+        item_prices: 'Malzemenin satış fiyatını görür. Herkeste açıktır; işareti kaldırılan çalışan fiyatı görmez.',
       },
     },
     employeeForm: {
@@ -2405,6 +2410,7 @@ export const translations: Record<Locale, TranslationShape> = {
       openItem: 'Open item',
       card: 'Item card',
       price: 'Price',
+      priceTmt: 'Price TMT',
       nextPhoto: 'Next photo',
       title: 'Items',
       search: 'Search items',
@@ -2644,6 +2650,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_dashboard: 'Social media dashboard',
         audit_logs: 'Record history',
         item_images: 'Item photos',
+        item_prices: 'Item price',
       },
       info: {
         employees: 'Sees employee cards and the list. Create: adds new employees. Update: changes name, job title and store. Delete: deactivates an employee. Full access is granted with the "Admin access" box.',
@@ -2656,6 +2663,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_dashboard: 'Sees the account dashboard (follower and measurement summaries). Read only.',
         audit_logs: 'Sees the history of who changed what and when. Read only; it cannot be changed.',
         item_images: 'Adds, replaces and deletes item photos and picks the main one. Everyone sees the items, photos and stock.',
+        item_prices: 'Sees the sales price of items. On for everyone; an employee without the tick sees no price.',
       },
     },
     employeeForm: {
@@ -3588,6 +3596,7 @@ export const translations: Record<Locale, TranslationShape> = {
       openItem: 'Открыть товар',
       card: 'Карточка товара',
       price: 'Цена',
+      priceTmt: 'Цена TMT',
       nextPhoto: 'Следующее фото',
       title: 'Товары',
       search: 'Поиск товаров',
@@ -3828,6 +3837,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_dashboard: 'Панель соцсетей',
         audit_logs: 'История записей',
         item_images: 'Фото товаров',
+        item_prices: 'Цена товара',
       },
       info: {
         employees: 'Видит карточки и список сотрудников. Создание: добавляет сотрудников. Изменение: меняет имя, должность и магазин. Удаление: деактивирует сотрудника. Полный доступ выдаётся флажком «Административный доступ».',
@@ -3840,6 +3850,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_dashboard: 'Видит панель аккаунтов (сводку подписчиков и измерений). Только чтение.',
         audit_logs: 'Видит историю: кто, что и когда менял. Только чтение; изменить нельзя.',
         item_images: 'Добавляет, заменяет и удаляет фото товаров и выбирает главное. Товары, фото и остатки видят все.',
+        item_prices: 'Видит цену продажи товара. Включено у всех; без отметки сотрудник цену не видит.',
       },
     },
     employeeForm: {
@@ -4772,6 +4783,7 @@ export const translations: Record<Locale, TranslationShape> = {
       openItem: 'Harydy aç',
       card: 'Haryt kartoçkasy',
       price: 'Bahasy',
+      priceTmt: 'Bahasy TMT',
       nextPhoto: 'Indiki surat',
       title: 'Harytlar',
       search: 'Haryt gözle',
@@ -5011,6 +5023,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_dashboard: 'Sosial media paneli',
         audit_logs: 'Ýazgy taryhy',
         item_images: 'Haryt suratlary',
+        item_prices: 'Harydyň bahasy',
       },
       info: {
         employees: 'Işgär kartlaryny we sanawy görýär. Döretmek: täze işgär goşýar. Üýtgetmek: adyny, wezipesini we dükanyny üýtgedýär. Pozmak: işgäri passiwleşdirýär. Doly rugsat "Administrator rugsaty" gutusy bilen berilýär.',
@@ -5023,6 +5036,7 @@ export const translations: Record<Locale, TranslationShape> = {
         social_dashboard: 'Hasap panelini (yzarlaýjylaryň we ölçegleriň jemini) görýär. Diňe okamak üçin.',
         audit_logs: 'Kimiň näme we haçan üýtgedenini görkezýän taryhy görýär. Diňe okamak üçin; üýtgedip bolmaýar.',
         item_images: 'Haryt suratlaryny goşýar, çalyşýar, pozýar we esasy suraty saýlaýar. Harytlary, suratlary we galyndyny hemme kişi görýär.',
+        item_prices: 'Harydyň satuw bahasyny görýär. Hemmelerde açyk; belligi aýrylan işgär bahany görmeýär.',
       },
     },
     employeeForm: {

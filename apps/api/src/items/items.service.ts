@@ -573,6 +573,7 @@ function toItemResponse(
 ): ItemResponse {
   return {
     characteristics,
+    price: item.price,
     logicalRef: item.logicalRef,
     code: item.code,
     name: item.name,

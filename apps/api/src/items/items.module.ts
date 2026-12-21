@@ -10,6 +10,7 @@ import { ItemImageEntity } from './entities/item-image.entity.js';
 import { ItemWarehouseStockEntity } from './entities/item-warehouse-stock.entity.js';
 import { ItemEntity } from './entities/item.entity.js';
 import { ItemImageFileReferenceHandler } from './item-image-file-reference.handler.js';
+import { ItemPriceInterceptor } from './item-price.interceptor.js';
 import { ItemsController } from './items.controller.js';
 import { ItemsService } from './items.service.js';
 
@@ -26,6 +27,6 @@ import { ItemsService } from './items.service.js';
     FilesModule,
   ],
   controllers: [ItemsController],
-  providers: [PermissionsGuard, ItemImageFileReferenceHandler, ItemsService],
+  providers: [PermissionsGuard, ItemPriceInterceptor, ItemImageFileReferenceHandler, ItemsService],
 })
 export class ItemsModule {}

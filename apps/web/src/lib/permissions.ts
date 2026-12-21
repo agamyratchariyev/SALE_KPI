@@ -19,6 +19,8 @@ export const MODULE_ACTIONS: Record<EmployeeAccessModule, PermissionAction[]> = 
   audit_logs: ['read'],
   // One right: add, replace and delete item photos. Everyone sees the photos (ADR-079).
   item_images: ['update'],
+  // Held by everyone until it is unticked.
+  item_prices: ['read'],
 };
 
 /**

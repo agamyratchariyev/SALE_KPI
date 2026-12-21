@@ -16,6 +16,7 @@ export function itemColumns(
   t: (key: TranslationKey) => string,
   number: Intl.NumberFormat,
   characteristics: ItemCharacteristic[],
+  canSeePrice: boolean,
 ): ItemColumn[] {
   const field = (id: 'code' | 'name2' | 'specode', label: TranslationKey): ItemColumn => ({
     id,
@@ -41,6 +42,16 @@ export function itemColumns(
       label: t(`items.specode${nr}`),
       value: (item) => item[`specode${nr}`],
     })),
+    ...(canSeePrice
+      ? [
+          {
+            id: 'price',
+            label: t('items.priceTmt'),
+            numeric: true,
+            value: (item: Item) => (item.price === null ? null : number.format(item.price)),
+          },
+        ]
+      : []),
     {
       id: 'stock',
       label: t('items.stock'),

@@ -41,6 +41,7 @@ export function ItemDetailPage() {
   const itemRef = Number(useParams().itemRef);
   const queryClient = useQueryClient();
   const canEdit = useCan('item_images', 'update');
+  const canSeePrice = useCan('item_prices', 'read');
   const fileInput = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<ItemImage | null>(null);
   const [crop, setCrop] = useState<CropTarget | null>(null);
@@ -109,6 +110,9 @@ export function ItemDetailPage() {
         [t('items.specode3'), item.specode3],
         [t('items.specode4'), item.specode4],
         [t('items.specode5'), item.specode5],
+        ...(canSeePrice
+          ? [[t('items.priceTmt'), item.price === null ? '—' : number.format(item.price)]]
+          : []),
         [t('items.totalStock'), number.format(item.generalOnhand)],
       ].filter(([, value]) => value)
     : [];

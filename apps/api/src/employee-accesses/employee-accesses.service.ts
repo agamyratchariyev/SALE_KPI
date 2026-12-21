@@ -6,7 +6,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { EmployeeEntity } from '../employees/entities/employee.entity.js';
 import type { ModuleAccessDto } from './dto/employee-access.dto.js';
 import type { EmployeeAccessCache } from './employee-access-cache.js';
-import { moduleAllows } from './employee-access-modules.js';
+import { DEFAULT_GRANTED_MODULES, moduleAllows } from './employee-access-modules.js';
 import { EmployeeAccessEntity } from './entities/employee-access.entity.js';
 import {
   fullAccessPermissions,
@@ -53,7 +53,10 @@ export class EmployeeAccessesService {
   }
 
   /** Login and refresh: the list is read from the database and written to the cache again. */
-  async refreshPermissions(employee: { id: string; fullAccess: boolean }): Promise<ModulePermission[]> {
+  async refreshPermissions(employee: {
+    id: string;
+    fullAccess: boolean;
+  }): Promise<ModulePermission[]> {
     if (employee.fullAccess) {
       return fullAccessPermissions();
     }
@@ -65,8 +68,13 @@ export class EmployeeAccessesService {
   async listForEmployee(employeeId: string): Promise<ModulePermission[]> {
     const rows = await this.accessRepository.find({ where: { employeeId } });
 
+    const granted = DEFAULT_GRANTED_MODULES.filter(
+      (module) => !rows.some((row) => row.module === module),
+    ).map((module) => ({ module, create: false, read: true, update: false, delete: false }));
+
     return rows
       .map((row) => toModulePermission(row.module, row))
+      .concat(granted)
       .sort((a, b) => a.module.localeCompare(b.module));
   }
 
@@ -95,6 +103,20 @@ export class EmployeeAccessesService {
       const flags = normalizeFlags(entry);
       if (flags.canCreate || flags.canRead || flags.canUpdate || flags.canDelete) {
         desired.set(entry.module, flags);
+      }
+    }
+
+    // Turned around for these: keeping them is no row, taking them away is a row of zeros.
+    for (const module of DEFAULT_GRANTED_MODULES) {
+      if (desired.has(module)) {
+        desired.delete(module);
+      } else {
+        desired.set(module, {
+          canCreate: false,
+          canRead: false,
+          canUpdate: false,
+          canDelete: false,
+        });
       }
     }
 

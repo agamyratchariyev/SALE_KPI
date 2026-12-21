@@ -12,7 +12,7 @@ const GROUPS: { key: 'people' | 'kpi' | 'store' | 'items' | 'social' | 'system';
   { key: 'people', modules: ['employees', 'employee_salaries'] },
   { key: 'kpi', modules: ['kpi'] },
   { key: 'store', modules: ['store_dashboard', 'store_visitor_counts'] },
-  { key: 'items', modules: ['item_images'] },
+  { key: 'items', modules: ['item_images', 'item_prices'] },
   { key: 'social', modules: ['social_accounts', 'social_posts', 'social_dashboard'] },
   { key: 'system', modules: ['audit_logs'] },
 ];

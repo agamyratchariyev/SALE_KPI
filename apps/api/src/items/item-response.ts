@@ -64,6 +64,14 @@ export class ItemResponse {
   @ApiProperty({ type: Boolean })
   isActive: boolean;
 
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Bugün geçerli TMT satış fiyatı; fiyat yoksa ya da `item_prices` yetkisi yoksa null.',
+  })
+  price: number | null;
+
   @ApiProperty({ type: String, nullable: true, format: 'uuid' })
   mainImageFileId: string | null;
 }

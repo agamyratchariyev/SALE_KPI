@@ -39,6 +39,10 @@ export class ItemEntity {
   @Column({ name: 'general_onhand', type: 'float' })
   generalOnhand: number;
 
+  /** The TMT sales price valid today for every customer (migration 1799706600000). */
+  @Column({ name: 'price', type: 'float', nullable: true })
+  price: number | null;
+
   @Column({ name: 'is_active', type: 'bit' })
   isActive: boolean;
 }

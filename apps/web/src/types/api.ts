@@ -58,7 +58,8 @@ export type EmployeeAccessModule =
   | 'social_posts'
   | 'social_dashboard'
   | 'audit_logs'
-  | 'item_images';
+  | 'item_images'
+  | 'item_prices';
 
 export type PermissionAction = 'create' | 'read' | 'update' | 'delete';
 
@@ -895,6 +896,8 @@ export type ItemImageType = 'NORMAL' | 'ON_MODEL' | 'DETAIL';
 
 /** A Tiger item card (ADR-079); `logicalRef` is its Tiger reference. */
 export interface Item {
+  /** Today's TMT sales price; null without one or without the right to see it. */
+  price: number | null;
   /** Logo characteristics written on the card; a missing one is not selected. */
   characteristics: { characteristicRef: number; label: string }[];
   logicalRef: number;

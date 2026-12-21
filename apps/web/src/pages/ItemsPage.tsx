@@ -29,6 +29,7 @@ import { localizeApiError } from '../i18n/api-errors';
 import { formatNumber } from '../i18n/formatters';
 import { useTranslation, type TranslationKey } from '../i18n/locale-store';
 import { itemColumns, type ItemColumn } from '../lib/item-columns';
+import { useCan } from '../lib/permissions';
 import { useRowLink } from '../lib/row-link';
 import { useItemCharacteristics } from '../lib/use-item-characteristics';
 import { useTableColumns, type ColumnChoice } from '../lib/use-table-columns';
@@ -120,7 +121,7 @@ function toQuery(filters: ItemFilters): ItemListQuery {
   };
 }
 
-const ITEM_DEFAULTS = ['photo', 'name', 'code', 'group', 'specode', 'stock'];
+const ITEM_DEFAULTS = ['photo', 'name', 'code', 'group', 'specode', 'price', 'stock'];
 
 const headCell =
   'sticky top-0 z-10 bg-slate-50 py-2.5 pr-3 font-semibold shadow-[inset_0_-1px_0_var(--color-slate-200)] dark:bg-slate-900 dark:shadow-[inset_0_-1px_0_var(--color-slate-800)]';
@@ -194,7 +195,8 @@ export function ItemsPage() {
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const filterCount = Object.keys(toQuery(filters)).length;
   const characteristics = useItemCharacteristics();
-  const columns = itemColumns(t, number, characteristics);
+  const canSeePrice = useCan('item_prices', 'read');
+  const columns = itemColumns(t, number, characteristics, canSeePrice);
   // `photo` and `name` are drawn here, the rest come from `columns`.
   const choices: ColumnChoice[] = [
     { id: 'photo', label: t('items.photo') },

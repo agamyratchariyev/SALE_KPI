@@ -7,6 +7,7 @@ import { localizeApiError } from '../i18n/api-errors';
 import { useTranslation } from '../i18n/locale-store';
 import type { ItemDetail } from '../types/api';
 import { ItemCharacteristicList } from './ItemCharacteristicList';
+import { useCan } from '../lib/permissions';
 import { NoPhoto, ProgressiveImage } from './ItemImage';
 import { ItemPhotoViewer } from './ItemPhotoViewer';
 import { ItemStockList } from './ItemStockList';
@@ -105,6 +106,7 @@ function Card({
 }) {
   const { t, locale } = useTranslation();
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const canSeePrice = useCan('item_prices', 'read');
   const attributes = [item.groupCode, item.specode2, item.specode3, item.specode4, item.specode5]
     .filter(Boolean)
     .join(' · ');
@@ -149,11 +151,16 @@ function Card({
       </div>
 
       <div className="flex gap-2">
-        {/* TODO: BUSINESS DECISION REQUIRED — which Tiger price is shown here. */}
-        <div className={box}>
-          <p className="text-xs text-slate-500">{t('items.price')}</p>
-          <p className="text-2xl font-bold text-slate-400">—</p>
-        </div>
+        {canSeePrice ? (
+          <div className={box}>
+            <p className="text-xs text-slate-500">{t('items.priceTmt')}</p>
+            <p
+              className={`truncate text-2xl font-bold tabular-nums ${item.price === null ? 'text-slate-400' : ''}`}
+            >
+              {item.price === null ? '—' : number.format(item.price)}
+            </p>
+          </div>
+        ) : null}
         {item.specode ? (
           <div className={box}>
             <p className="text-xs text-slate-500">{t('items.specode')}</p>

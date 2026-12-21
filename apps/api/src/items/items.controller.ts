@@ -48,6 +48,7 @@ import {
   ItemListResponse,
   ItemStocksResponse,
 } from './item-response.js';
+import { ItemPriceInterceptor } from './item-price.interceptor.js';
 import { ITEM_IMAGE_TYPES } from './item-rules.js';
 import { ItemsService } from './items.service.js';
 
@@ -70,6 +71,7 @@ function requireFile(file: Express.Multer.File | undefined): Express.Multer.File
 @ApiBearerAuth('access-token')
 @Controller('items')
 @UseGuards(AccessTokenGuard)
+@UseInterceptors(ItemPriceInterceptor)
 export class ItemsController {
   constructor(@Inject(ItemsService) private readonly itemsService: ItemsService) {}
 
