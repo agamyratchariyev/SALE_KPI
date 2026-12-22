@@ -8,6 +8,8 @@ import { useAuthStore } from './auth-store';
 export interface ItemFilters {
   /** Empty: every group. */
   groupCodes: string[];
+  /** Ticked brands, each as `markRef:name`. */
+  marks: string[];
   /** Ticked special code values; a missing field is not filtered. */
   attributes: Partial<Record<ItemAttributeField, string[]>>;
   /** Ticked Logo characteristic values per characteristic, each as `valueRef:label`. */
@@ -19,6 +21,7 @@ export interface ItemFilters {
 
 export const EMPTY_ITEM_FILTERS: ItemFilters = {
   groupCodes: [],
+  marks: [],
   attributes: {},
   characteristics: {},
   stock: 'all',

@@ -896,6 +896,8 @@ export type ItemImageType = 'NORMAL' | 'ON_MODEL' | 'DETAIL';
 
 /** A Tiger item card (ADR-079); `logicalRef` is its Tiger reference. */
 export interface Item {
+  /** Logo brand; null without one. */
+  markName: string | null;
   /** Today's TMT sales price; null without one or without the right to see it. */
   price: number | null;
   /** Logo characteristics written on the card; a missing one is not selected. */
@@ -948,6 +950,7 @@ export interface ItemAttributeValue {
 export type ItemAttributes = Record<ItemAttributeField, ItemAttributeValue[]> & {
   /** Cards without a group. */
   ungroupedCount: number;
+  marks: { markRef: number; name: string; itemCount: number }[];
 };
 
 export interface ItemCharacteristic {

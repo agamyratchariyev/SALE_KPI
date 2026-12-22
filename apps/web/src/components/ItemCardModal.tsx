@@ -134,7 +134,7 @@ function Card({
           ) : null}
         </button>
       ) : (
-        <NoPhoto withLabel className="aspect-square w-full flex-shrink-0 rounded-xl" />
+        <NoPhoto withLabel className="h-28 w-full flex-shrink-0 rounded-xl" />
       )}
 
       <div>
@@ -151,14 +151,10 @@ function Card({
       </div>
 
       <div className="flex gap-2">
-        {canSeePrice ? (
+        {canSeePrice && item.price !== null ? (
           <div className={box}>
             <p className="text-xs text-slate-500">{t('items.priceTmt')}</p>
-            <p
-              className={`truncate text-2xl font-bold tabular-nums ${item.price === null ? 'text-slate-400' : ''}`}
-            >
-              {item.price === null ? '—' : number.format(item.price)}
-            </p>
+            <p className="truncate text-2xl font-bold tabular-nums">{number.format(item.price)}</p>
           </div>
         ) : null}
         {item.specode ? (
@@ -173,9 +169,9 @@ function Card({
         </div>
       </div>
 
-      <ItemCharacteristicList item={item} />
+      <ItemCharacteristicList item={item} onlyFilled />
 
-      <ItemStockList itemRef={item.logicalRef} />
+      <ItemStockList itemRef={item.logicalRef} onlyStocked />
 
       <Link
         to={`/items/${item.logicalRef}`}

@@ -61,6 +61,9 @@ export class ItemResponse {
   @ApiProperty({ type: Number, description: 'Tüm depoların toplam stoğu.' })
   generalOnhand: number;
 
+  @ApiProperty({ type: String, nullable: true, description: 'Logo markası; yoksa null.' })
+  markName: string | null;
+
   @ApiProperty({ type: Boolean })
   isActive: boolean;
 
@@ -130,7 +133,21 @@ export class ItemAttributeValue {
   itemCount: number;
 }
 
+export class ItemMarkValue {
+  @ApiProperty({ type: Number, description: '0: markası boş kartlar.' })
+  markRef: number;
+
+  @ApiProperty({ type: String })
+  name: string;
+
+  @ApiProperty({ type: Number })
+  itemCount: number;
+}
+
 export class ItemAttributesResponse {
+  @ApiProperty({ type: () => [ItemMarkValue], description: 'Kartlarda kullanılan markalar.' })
+  marks: ItemMarkValue[];
+
   @ApiProperty({ type: Number, description: 'Grubu boş kart sayısı.' })
   ungroupedCount: number;
 

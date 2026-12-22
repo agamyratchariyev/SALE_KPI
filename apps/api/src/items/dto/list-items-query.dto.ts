@@ -120,6 +120,19 @@ export class ListItemsQueryDto {
     type: String,
     isArray: true,
     maxItems: 100,
+    description: 'Yalnız bu markalar (`markRef`, parametre tekrarlanır); 0 = markası boş kartlar.',
+  })
+  @IsOptional()
+  @Transform(toValueList)
+  @IsArray()
+  @ArrayMaxSize(100)
+  @Matches(/^\d{1,9}$/, { each: true })
+  marks?: string[];
+
+  @ApiPropertyOptional({
+    type: String,
+    isArray: true,
+    maxItems: 100,
     description:
       'Logo özelliği süzgeci, `özellikRef:değerRef` (parametre tekrarlanır); `değerRef` 0 = o özelliği boş kartlar.',
     example: ['1:7', '2:0'],

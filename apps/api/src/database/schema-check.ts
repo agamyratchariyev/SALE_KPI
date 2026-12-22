@@ -62,6 +62,8 @@ const REQUIRED_OBJECTS = [
   { name: 'dbo.tiger_charcode', type: 'SN' },
   { name: 'dbo.tiger_charval', type: 'SN' },
   { name: 'dbo.tiger_prclist', type: 'SN' },
+  { name: 'dbo.tiger_mark', type: 'SN' },
+  { name: 'dbo.item_marks', type: 'V' },
   { name: 'dbo.item_characteristics', type: 'V' },
   { name: 'dbo.item_images', type: 'U' },
   { name: 'dbo.employee_preferences', type: 'U' },

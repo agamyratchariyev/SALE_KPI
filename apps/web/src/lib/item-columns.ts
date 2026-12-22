@@ -28,6 +28,12 @@ export function itemColumns(
     field('code', 'items.code'),
     field('name2', 'items.name2'),
     { id: 'group', label: t('items.group'), value: (item) => item.groupCode },
+    {
+      id: 'mark',
+      label: t('items.mark'),
+      value: (item) => item.markName,
+      missing: t('items.notSelected'),
+    },
     ...characteristics.map(({ characteristicRef, name }): ItemColumn => ({
       id: `characteristic:${characteristicRef}`,
       label: name,

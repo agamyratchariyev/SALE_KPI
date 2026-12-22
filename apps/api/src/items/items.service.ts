@@ -91,6 +91,24 @@ function andWhereAnyValue(
   builder.andWhere(`(${conditions.join(' OR ')})`, named.length > 0 ? { [field]: named } : {});
 }
 
+/** Any of the brands; 0 among them also takes the cards without one. */
+function andWhereMarks(
+  builder: SelectQueryBuilder<ItemEntity>,
+  values: string[] | undefined,
+): void {
+  if (!values || values.length === 0) {
+    return;
+  }
+
+  const named = values.map(Number).filter((ref) => ref !== 0);
+  const conditions = [
+    ...(named.length > 0 ? ['item.markRef IN (:...marks)'] : []),
+    ...(named.length < values.length ? ['item.markRef IS NULL'] : []),
+  ];
+
+  builder.andWhere(`(${conditions.join(' OR ')})`, named.length > 0 ? { marks: named } : {});
+}
+
 const CHARACTERISTIC_VIEW = '[dbo].[item_characteristics]';
 
 /**
@@ -171,11 +189,28 @@ export class ItemsService {
       }),
     );
 
+    // Cards without a brand group under 0, which sorts first by its empty name.
+    const markBuilder = this.items
+      .createQueryBuilder('item')
+      .select('ISNULL(item.markRef, 0)', 'markRef')
+      .addSelect("ISNULL(MAX(item.markName), '')", 'name')
+      .addSelect('COUNT(*)', 'itemCount');
+    andWhereAnyValue(markBuilder, 'groupCode', query.groupCodes);
+    const marks = await markBuilder
+      .groupBy('ISNULL(item.markRef, 0)')
+      .orderBy("ISNULL(MAX(item.markName), '')", 'ASC')
+      .getRawMany<{ markRef: number; name: string; itemCount: number }>();
+
     const ungrouped = this.items.createQueryBuilder('item');
     andWhereAnyValue(ungrouped, 'groupCode', [EMPTY_FILTER_VALUE]);
 
     return {
-      ...(Object.fromEntries(lists) as Omit<ItemAttributesResponse, 'ungroupedCount'>),
+      ...(Object.fromEntries(lists) as Omit<ItemAttributesResponse, 'ungroupedCount' | 'marks'>),
+      marks: marks.map((mark) => ({
+        markRef: Number(mark.markRef),
+        name: mark.name,
+        itemCount: Number(mark.itemCount),
+      })),
       ungroupedCount: await ungrouped.getCount(),
     };
   }
@@ -275,6 +310,7 @@ export class ItemsService {
     }
 
     andWhereCharacteristics(builder, query.characteristics);
+    andWhereMarks(builder, query.marks);
 
     if (query.inStock !== undefined) {
       builder.andWhere(query.inStock ? 'item.generalOnhand > 0' : 'item.generalOnhand <= 0');
@@ -574,6 +610,7 @@ function toItemResponse(
   return {
     characteristics,
     price: item.price,
+    markName: item.markName,
     logicalRef: item.logicalRef,
     code: item.code,
     name: item.name,

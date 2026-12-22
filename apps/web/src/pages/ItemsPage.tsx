@@ -111,7 +111,12 @@ function toQuery(filters: ItemFilters): ItemListQuery {
     ),
   );
 
+  const marks = filters.marks.map((value) =>
+    value === EMPTY_FILTER_VALUE ? '0' : value.slice(0, value.indexOf(':')),
+  );
+
   return {
+    ...(marks.length > 0 ? { marks } : {}),
     ...(characteristics.length > 0 ? { characteristics } : {}),
     ...attributes,
     ...(filters.groupCodes.length > 0 ? { groupCodes: filters.groupCodes } : {}),
@@ -121,7 +126,7 @@ function toQuery(filters: ItemFilters): ItemListQuery {
   };
 }
 
-const ITEM_DEFAULTS = ['photo', 'name', 'code', 'group', 'specode', 'price', 'stock'];
+const ITEM_DEFAULTS = ['photo', 'name', 'code', 'group', 'mark', 'specode', 'price', 'stock'];
 
 const headCell =
   'sticky top-0 z-10 bg-slate-50 py-2.5 pr-3 font-semibold shadow-[inset_0_-1px_0_var(--color-slate-200)] dark:bg-slate-900 dark:shadow-[inset_0_-1px_0_var(--color-slate-800)]';
@@ -423,6 +428,24 @@ export function ItemsPage() {
           ]}
           selected={draft.groupCodes}
           onChange={(groupCodes) => setDraft({ ...draft, groupCodes })}
+        />
+
+        <FilterChecklist
+          title={t('items.mark')}
+          options={
+            attributesQuery.data?.marks.map((mark) =>
+              mark.markRef === 0
+                ? { value: EMPTY_FILTER_VALUE, count: mark.itemCount }
+                : {
+                    value: `${mark.markRef}:${mark.name}`,
+                    label: mark.name,
+                    count: mark.itemCount,
+                  },
+            ) ?? []
+          }
+          labelOf={(value) => value.slice(value.indexOf(':') + 1)}
+          selected={draft.marks}
+          onChange={(marks) => setDraft({ ...draft, marks })}
         />
 
         {/* Logo characteristics: only those some card carries, so the list follows Tiger. */}

@@ -33,6 +33,8 @@ export interface ItemListQuery extends Partial<Record<ItemAttributeField, string
   /** `characteristicRef:valueRef` pairs; value 0 means nothing written. */
   characteristics?: string[];
   search?: string;
+  /** Brand refs; 0 means no brand. */
+  marks?: string[];
   /** Any of these groups (`STGRPCODE`); empty or missing: every group. */
   groupCodes?: string[];
   inStock?: boolean;

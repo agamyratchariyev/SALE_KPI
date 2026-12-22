@@ -43,6 +43,13 @@ export class ItemEntity {
   @Column({ name: 'price', type: 'float', nullable: true })
   price: number | null;
 
+  /** The card's brand (migration 1799706700000); both null without one. */
+  @Column({ name: 'mark_ref', type: 'int', nullable: true })
+  markRef: number | null;
+
+  @Column({ name: 'mark_name', type: 'nvarchar', length: 51, nullable: true })
+  markName: string | null;
+
   @Column({ name: 'is_active', type: 'bit' })
   isActive: boolean;
 }

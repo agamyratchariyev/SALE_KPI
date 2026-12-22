@@ -116,6 +116,8 @@ interface TranslationShape {
     card: string;
     price: string;
     priceTmt: string;
+    noStock: string;
+    mark: string;
     nextPhoto: string;
     title: string;
     search: string;
@@ -1224,6 +1226,8 @@ export const translations: Record<Locale, TranslationShape> = {
       card: 'Malzeme kartı',
       price: 'Fiyat',
       priceTmt: 'Fiyat TMT',
+      noStock: 'Hiçbir depoda stok yok',
+      mark: 'Marka',
       nextPhoto: 'Sonraki fotoğraf',
       title: 'Malzemeler',
       search: 'Malzeme ara',
@@ -2411,6 +2415,8 @@ export const translations: Record<Locale, TranslationShape> = {
       card: 'Item card',
       price: 'Price',
       priceTmt: 'Price TMT',
+      noStock: 'No stock in any warehouse',
+      mark: 'Brand',
       nextPhoto: 'Next photo',
       title: 'Items',
       search: 'Search items',
@@ -3597,6 +3603,8 @@ export const translations: Record<Locale, TranslationShape> = {
       card: 'Карточка товара',
       price: 'Цена',
       priceTmt: 'Цена TMT',
+      noStock: 'Нет остатка ни на одном складе',
+      mark: 'Бренд',
       nextPhoto: 'Следующее фото',
       title: 'Товары',
       search: 'Поиск товаров',
@@ -4784,6 +4792,8 @@ export const translations: Record<Locale, TranslationShape> = {
       card: 'Haryt kartoçkasy',
       price: 'Bahasy',
       priceTmt: 'Bahasy TMT',
+      noStock: 'Hiç bir ammarda galyndy ýok',
+      mark: 'Marka',
       nextPhoto: 'Indiki surat',
       title: 'Harytlar',
       search: 'Haryt gözle',
